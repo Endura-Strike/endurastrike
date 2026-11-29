@@ -5266,22 +5266,32 @@ html.es-app .app-tab span { font: 500 10px -apple-system, system-ui, sans-serif 
 <section id="boxing" class="apg">
   <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px"><div style="width:5px;height:38px;border-radius:4px;background:linear-gradient(180deg,#ffffff,transparent)"></div><div style="font-size:24px;filter:drop-shadow(0 0 8px #e8192c66)">🥊</div><div><div style="font-family:var(--display);font-size:30px;font-weight:800;text-transform:uppercase;letter-spacing:-1px;line-height:1;color:#ffffff">Boxeo</div><div style="font-size:10px;letter-spacing:1.5px;color:var(--muted);font-family:var(--mono);text-transform:uppercase;margin-top:2px" id="sub-boxing">Sesiones, combos y clips</div></div></div>
   <div class="tabs" id="tabs-boxing">
-    <button class="tab active" onclick="switchTab('boxing','t-hub')">🥊 Técnicas</button>
-        <button class="tab" onclick="switchTab('boxing','t-combos')">🔥 Combos</button>
+    <button class="tab active" onclick="switchTab('boxing','t-hub')">🥊 Entrenador</button>
     <button class="tab" onclick="switchTab('boxing','t-practica')">🎯 Práctica</button><button class="tab" onclick="switchTab('boxing','t-clips');renderClips()">🎬 Clips</button>
         </div>
   <!-- Hub -->
   <div class="tab-content active" id="t-hub">
-      <div class="card tec3d" style="margin-bottom:15px">
-        <div class="tec3d-cab"><div class="card-title">Técnica</div>
-          <div class="tec3d-modo" role="group" aria-label="Golpes o defensa"><button type="button" data-m="golpes" class="on" aria-pressed="true" onclick="tecModo('golpes')">Golpes</button><button type="button" data-m="defensa" aria-pressed="false" onclick="tecModo('defensa')">Defensa</button><button type="button" data-m="distancia" aria-pressed="false" onclick="tecModo('distancia')">Distancia</button></div></div>
-        <div class="cam2-holo tec3d-holo" id="tec3d-holo"><div class="cam2-holo-lbl"><i></i>Holograma <b id="tec3d-nombre">Jab</b></div><div class="cam2-holo-sin">El 3D no está disponible en este teléfono</div></div>
-        <div class="tec3d-tabs" id="tec3d-fam" role="group" aria-label="Familia"></div>
-        <p class="tec3d-fam-txt" id="tec3d-fam-txt">Viajan en línea recta, del hombro al objetivo. Son los más rápidos.</p>
-        <div class="tec3d-tipos" id="tec3d-tipos" role="group" aria-label="Tipo de golpe"></div>
-        <div class="tec3d-pie"><p id="tec3d-txt">Mano de adelante, recta y rápida. Vuelve a la cara por el mismo camino.</p><button type="button" class="tec3d-lento" id="tec3d-lento" aria-pressed="false" onclick="tecLento()">Lento</button></div>
-        <details class="tec3d-det" id="tec3d-det"><summary>Cómo se hace</summary><div id="tec3d-det-c"></div></details>
-      </div>
+      <div class="ent" id="ent">
+        <div class="cam2-holo tec3d-holo ent-escena" id="tec3d-holo">
+          <div class="cam2-holo-lbl"><i></i><span id="tec3d-nombre">Guardia</span></div>
+          <button type="button" class="ent-full-b" id="ent-full-b" onclick="entPantalla()" aria-label="Ver en pantalla completa" title="Pantalla completa"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+          <div class="cam2-holo-sin">El 3D no está disponible en este teléfono</div>
+        </div>
+        <div class="ent-ctrl">
+          <div class="ent-paso" id="ent-paso" aria-live="polite"><span class="ent-num" id="ent-num"></span><p id="ent-txt"></p></div>
+          <div class="ent-modos" role="group" aria-label="Qué aprender">
+            <button type="button" data-m="guardia" class="on" aria-pressed="true" onclick="tecModo('guardia')">Guardia</button><button type="button" data-m="golpes" aria-pressed="false" onclick="tecModo('golpes')">Golpes</button><button type="button" data-m="defensa" aria-pressed="false" onclick="tecModo('defensa')">Defensa</button><button type="button" data-m="distancia" aria-pressed="false" onclick="tecModo('distancia')">Distancia</button><button type="button" data-m="combos" aria-pressed="false" onclick="tecModo('combos')">Combos</button>
+          </div>
+          <div class="tec3d-tabs" id="tec3d-fam" role="group" aria-label="Familia"></div>
+          <div class="tec3d-tipos ent-tipos" id="tec3d-tipos" role="group" aria-label="Tipo"></div>
+          <p class="ent-nota" id="tec3d-txt"></p>
+          <div class="ent-botones">
+            <button type="button" class="tec3d-lento on" id="ent-pap" aria-pressed="true" onclick="entPasoAPaso()">Paso a paso</button>
+            <button type="button" class="tec3d-lento" aria-pressed="false" onclick="tecLento()">Lento</button>
+            <button type="button" class="ent-practicar" id="ent-practicar" hidden onclick="entPracticar()">Practicar este combo</button>
+          </div>
+        </div>
+        <details class="ent-mas"><summary>Ver la explicación completa</summary>
       <div class="card bx" style="margin-bottom:15px">
         <div class="card-title">Guardia y pasos</div>
         <ul class="bx-lista">
@@ -5301,7 +5311,7 @@ html.es-app .app-tab span { font: 500 10px -apple-system, system-ui, sans-serif 
           <div><h4>Corta</h4><p class="bx-def">Los guantes casi se tocan.</p><p><b>Golpes:</b> ganchos y cruzados cortos, mucho al cuerpo.</p><p><b>Defensa:</b> cubrirse, codos, controlar la cabeza del rival y el clinch.</p></div>
         </div>
         <p class="bx-nota">Entra de larga a media detrás del jab; entra a corta pasando por debajo del golpe. Para salir, mejor en ángulo que en línea recta.</p>
-        <button type="button" class="bx-btn" onclick="tecVerDistancia()">Ver cada distancia en 3D</button>
+        <button type="button" class="bx-btn" onclick="tecVerDistancia()">Ver cada distancia en el entrenador</button>
       </div>
       <div class="card bx" style="margin-bottom:15px">
         <div class="card-title">Qué defensa contra qué golpe</div>
@@ -5326,19 +5336,11 @@ html.es-app .app-tab span { font: 500 10px -apple-system, system-ui, sans-serif 
         </ul>
         <p class="bx-nota">La app te ayuda a practicar; revisa tu técnica con un entrenador. Si algo duele, para.</p>
       </div>
+        </details>
+      </div>
   </div>
   <!-- Contador -->
   <!-- Combos -->
-  <div class="tab-content" id="t-combos">
-    <div class="grid g2">
-      <div class="card" id="combo-detail-card">
-        <div class="cam2-holo tec3d-holo" id="combo3d-holo"><div class="cam2-holo-lbl"><i></i>Holograma <b id="combo3d-nombre">1-2</b></div><div class="cam2-holo-sin">El 3D no está disponible en este teléfono</div></div>
-        <div id="combo-detail-info"><div class="card-title">Elige un combo</div><p class="bx-nota">Toca un combo de la lista y el holograma lo hace.</p></div>
-      </div>
-      <div class="card"><div class="card-title"><span class="ct-dot"></span>Biblioteca de Combos</div><div id="combo-list"></div></div>
-    </div>
-  </div>
-
     <div class="tab-content" id="t-practica">
     <div class="card" style="margin-bottom:14px">
       <div class="card-title"><span class="ct-dot"></span>Quiz de Boxeo</div>
@@ -21530,6 +21532,24 @@ html.es-app #page-app#page-app #cronometro .card > div[style*="height:3px"]{disp
     if (HOLO._paso !== -1) { HOLO._paso = -1; if (HOLO.alPaso) HOLO.alPaso(-1); }
     return golpeTecnica('jab', 0.2, null, tt);                // pausa en guardia, con ritmo
   }
+  /* Paso a paso: la animación se detiene en cada parada (en segundos del ciclo) PARADA segundos; devuelve el tiempo del golpe y la parada actual */
+  var PARADA = 1.5;
+  function conParadas(T, stops) {
+    var L = CICLO + stops.length * PARADA, local = T % L, n = Math.floor(T / L), cur = 0, acc = 0, i = -1;
+    for (var j = 0; j < stops.length; j++) {
+      var tramo = stops[j] - cur;
+      if (local < acc + tramo) return { tt: n * CICLO + cur + (local - acc), i: i };
+      acc += tramo;
+      if (local < acc + PARADA) return { tt: n * CICLO + stops[j], i: j };
+      acc += PARADA; cur = stops[j]; i = j;
+    }
+    return { tt: n * CICLO + cur + (local - acc), i: i };
+  }
+  function paradasDe(tipo) {
+    var G = GOLPES[tipo]; if (!G) return [];
+    var k = G.k, a = k[0][0], f = k[k.length - 1][0];
+    return [a + 0.6 * (G.imp - a), G.imp, f - 0.02];
+  }
   var DEMO = ['jab', 'recto', 'esq_der', 'cruzado', 'pendular', 'gancho', 'paso_adelante', 'jab_cuerpo', 'cruzado_atras', 'esq_atras'];
   function sombraDemo(t) {                                    // sombra sola mientras no hay cámara: una de cada familia por turno
     if (quieto()) { var fijo = {}; PUNTOS.forEach(function (i) { fijo[i] = BASE[i]; }); return fijo; }
@@ -21659,6 +21679,9 @@ html.es-app #page-app#page-app #cronometro .card > div[style*="height:3px"]{disp
 
     /* Ondas de impacto al golpear */
     var gAro = new THREE.RingGeometry(0.8, 1, 40), ondas = [];
+    var marcas = [];                                         // anillos que marcan la parte del cuerpo que trabaja
+    for (var mk = 0; mk < 3; mk++) { var mm = new THREE.Mesh(gAro, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); mm.visible = false; cuerpo.add(mm); marcas.push(mm); }
+    HOLO.marcar = function (idx) { HOLO._marcas = idx || []; };
     for (var o = 0; o < 4; o++) { var m = new THREE.Mesh(gAro, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); m.visible = false; m.userData.vida = 0; cuerpo.add(m); ondas.push(m); }
 
     var actual = {}, meta = {}, ultimaPose = 0, giro = 0.32, arrastre = null, reloj = new THREE.Clock(), Y = new THREE.Vector3(0, 1, 0);
@@ -21701,7 +21724,16 @@ html.es-app #page-app#page-app #cronometro .card > div[style*="height:3px"]{disp
       if (tec) {                                              // Técnicas: repite el golpe elegido (más lento si se pidió)
         var dtT = Math.min(0.1, Math.max(0, t - (HOLO._tUlt == null ? t : HOLO._tUlt))); HOLO._tUlt = t;
         HOLO._tt = (HOLO._tt || 0) + dtT * (HOLO.pausa ? 0 : HOLO.lento ? 0.35 : 1);   // pausa: para revisar un instante
-        fijarMeta(HOLO.modo === 'combo' ? comboPose(HOLO.combo || ['jab', 'recto'], HOLO._tt) : golpeTecnica(HOLO.tec || 'jab', HOLO._tt), -1);
+        var fz = -1;
+        if (HOLO.modo === 'combo') fijarMeta(comboPose(HOLO.combo || ['jab', 'recto'], HOLO._tt), -1);
+        else if (HOLO.fases && (HOLO.pasoAPaso || HOLO.tec === 'guardia')) {
+          var mp = conParadas(HOLO._tt, HOLO.fases.stops); fz = mp.i;
+          fijarMeta(golpeTecnica(HOLO.tec === 'guardia' ? 'jab' : HOLO.tec, HOLO.tec === 'guardia' ? 0.2 : mp.tt, null, HOLO._tt), -1);
+        } else {
+          fijarMeta(golpeTecnica(HOLO.tec || 'jab', HOLO._tt), -1);
+          if (HOLO.fases) { var tcf = HOLO._tt % CICLO; HOLO.fases.stops.forEach(function (sp, j) { if (tcf >= sp) fz = j; }); }
+        }
+        if (HOLO.modo !== 'combo' && fz !== HOLO._fase) { HOLO._fase = fz; if (HOLO.alFase) HOLO.alFase(fz); }
       } else {
         if (vivo !== ultimoVivo) { ultimoVivo = vivo; box.classList.toggle('vivo', vivo); if (lbl) lbl.textContent = vivo ? 'en vivo' : 'demo'; }
         if (!vivo) fijarMeta(sombraDemo(t), -1);
@@ -21752,6 +21784,14 @@ html.es-app #page-app#page-app #cronometro .card > div[style*="height:3px"]{disp
         base.makeBasis(ejeXg, ejeYg, ejeZg); gl.quaternion.setFromRotationMatrix(base);
         var fl = gl.userData.flash || 0; gl.userData.flash = Math.max(0, fl - 0.06);
         gl.scale.setScalar(1 + fl * 0.4); gl.userData.mat.uniforms.k.value = 1.4 + fl * 2.2;
+      });
+      var mkI = HOLO.modo === 'camara' ? [] : (HOLO._marcas || []), mkZ = window.camGuardia === 'zurdo';
+      marcas.forEach(function (m, j) {
+        var ix = mkI[j]; if (ix == null) { m.visible = false; return; }
+        if (mkZ) ix = ESPEJO[ix] || ix;
+        m.visible = true; m.position.copy(v3(ix)); m.lookAt(cam.position);
+        m.scale.setScalar((ix === 0 ? 0.12 : 0.095) * (q ? 1 : 1 + 0.16 * Math.sin(t * 6)));
+        m.material.opacity = 0.8;
       });
       ondas.forEach(function (o) {
         if (o.userData.vida <= 0) { o.visible = false; return; }
@@ -21836,8 +21876,8 @@ html.es-app #page-app#page-app #cronometro .card > div[style*="height:3px"]{disp
   };
 
   /* ═══ HOLOGRAMA EN BOXEO: Técnicas y Combos. Se enciende solo la caja que está a la vista ═══ */
-  var tecBox = document.getElementById('tec3d-holo'), comboBox = document.getElementById('combo3d-holo');
-  var CAJAS = [{ el: tecBox, modo: 'tecnica', ve: false }, { el: comboBox, modo: 'combo', ve: false }].filter(function (c) { return c.el; });
+  var tecBox = document.getElementById('tec3d-holo');
+  var CAJAS = [{ el: tecBox, modo: 'tecnica', ve: false }].filter(function (c) { return c.el; });
   function tecMostrar() {
     if (camAbierta) return;
     var c = CAJAS.filter(function (x) { return x.ve; })[0];
@@ -21845,8 +21885,9 @@ html.es-app #page-app#page-app #cronometro .card > div[style*="height:3px"]{disp
     if (typeof THREE === 'undefined') { if (document.readyState !== 'complete') window.addEventListener('load', tecMostrar, { once: true }); else c.el.classList.add('sin-3d'); return; }
     try {
       if (!crear(c.el)) return;
-      if (HOLO.modo !== c.modo) { HOLO.fijarGiro(0.75); HOLO._tt = c.modo === 'combo' ? 0 : 0.55; HOLO._paso = null; }   // de tres cuartos: así se ve el golpe que va hacia adelante
-      HOLO.montar(c.el); HOLO.modo = c.modo; HOLO.tec = HOLO.tec || 'jab'; HOLO.on = true; HOLO.arrancar();
+      var modo = HOLO.entCombo ? 'combo' : 'tecnica';
+      if (HOLO.modo !== 'tecnica' && HOLO.modo !== 'combo') { HOLO.fijarGiro(0.75); HOLO._tt = 0; HOLO._paso = null; HOLO._fase = null; }   // de tres cuartos: así se ve el golpe que va hacia adelante
+      HOLO.montar(c.el); HOLO.modo = modo; HOLO.tec = HOLO.tec || 'guardia'; HOLO.on = true; HOLO.arrancar();
     } catch (e) {}
   }
   if ('IntersectionObserver' in window) {
@@ -21863,8 +21904,38 @@ html.es-app #page-app#page-app #cronometro .card > div[style*="height:3px"]{disp
     comboActual = c; HOLO.combo = c.seq; HOLO._tt = 0; HOLO._paso = null;
     var n = document.getElementById('combo3d-nombre'); if (n) n.textContent = c.name;
   };
+  /* Explicación sobre la figura: texto del paso y anillos en la parte del cuerpo */
+  function mostrarPaso(num, texto, partes) {
+    var c = document.getElementById('ent-paso'), n = document.getElementById('ent-num'), x = document.getElementById('ent-txt');
+    if (c) c.classList.toggle('on', !!texto);
+    if (texto) { if (n) n.textContent = num; if (x) x.textContent = texto; }
+    else if (x) x.textContent = HOLO.modo === 'combo' ? 'Mira el combo completo…' : 'Mira el movimiento…';
+    if (HOLO.marcar) HOLO.marcar(texto ? partes : []);
+  }
   HOLO.alPaso = function (i) {
-    document.querySelectorAll('#combo-detail-info .combo-seq-row [data-i]').forEach(function (e) { e.classList.toggle('on', +e.getAttribute('data-i') === i); });
+    document.querySelectorAll('#tec3d-tipos [data-i]').forEach(function (e) { e.classList.toggle('paso', +e.getAttribute('data-i') === i); });
+    var c = comboActual; if (!c || i < 0) return mostrarPaso('', '', []);
+    var t = c.seq[i]; mostrarPaso((i + 1) + '/' + c.seq.length, (TEC[t] ? TEC[t][1] : t), PARTES[t] ? PARTES[t][1] : []);
+  };
+  HOLO.alFase = function (i) {
+    var F = HOLO.fases; if (!F || i < 0) return mostrarPaso('', '', []);
+    mostrarPaso((i + 1) + '/' + F.textos.length, F.textos[i], F.partes[i]);
+  };
+  /* Qué parte del cuerpo trabaja en cada paso (índices de MediaPipe, guardia ortodoxa):
+     0 mentón · 11/12 hombro adelante/atrás · 13/14 codo · 15/16 mano · 23/24 cadera · 25/26 rodillas · 27/28 pie adelante/atrás */
+  var PARTES = {
+    jab: [[15], [11], [15]], recto: [[28], [23, 24], [15]], jab_cuerpo: [[25, 26], [15], [15, 16]], recto_cuerpo: [[25, 26], [0], [15]],
+    cruzado: [[13], [27, 23], [15]], cruzado_atras: [[28], [23, 24], [16]], cruzado_cuerpo: [[25, 26], [13], [15]], volado: [[0], [16], [27, 28]],
+    gancho: [[25, 26], [23, 13], [15]], gancho_atras: [[28], [23, 24], [16]], gancho_cuerpo: [[25, 26], [16], [0]],
+    esq_der: [[0], [23, 25], [16]], esq_izq: [[0], [25, 26], [15]], esq_atras: [[28], [0], [16]], agachada: [[25, 26], [0], [16]], pendular: [[0], [25, 26], [15]],
+    cubrirse: [[15, 16], [0, 25], [13, 14]], codo: [[13], [11], [15]], parada: [[16], [16], [16]], hombro: [[11], [0], [16]],
+    paso_adelante: [[27], [28], [27, 28]], paso_atras: [[28], [27], [27, 28]], paso_lateral: [[27], [28], [27, 28]], pivote: [[27], [28], [0]]
+  };
+  var GUARDIA_PASOS = {
+    stops: [0.2, 0.3, 0.4, 0.5, 0.6],
+    textos: ['Pies algo más abiertos que los hombros; el de atrás, atrasado y en diagonal.', 'Rodillas sueltas, un poco flexionadas, con el peso sobre la parte delantera de los pies.',
+      'Mano de adelante a la altura de la mejilla; la de atrás, en la mandíbula.', 'Codos cerrados, cuidando las costillas.', 'Mentón abajo y mirada al pecho del rival.'],
+    partes: [[27, 28], [25, 26], [15, 16], [13, 14], [0]]
   };
   /* Familias y tipos: [nombre corto, nombre completo, cómo se tira] */
   var MODOS = { golpes: ['rectos', 'cruzados', 'ganchos'], defensa: ['esquivas', 'agachadas', 'bloqueos', 'pasos'], distancia: ['larga', 'media', 'corta'] };
@@ -21936,13 +22007,25 @@ html.es-app #page-app#page-app #cronometro .card > div[style*="height:3px"]{disp
   /* "Ver cada distancia en 3D" desde la tarjeta de las tres distancias */
   window.tecVerDistancia = function () {
     window.tecModo('distancia');
-    var c = document.querySelector('.tec3d'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    var c = document.getElementById('ent'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
-  var tecModoActual = 'golpes';
+  var tecModoActual = 'guardia';
+  function modoHolo(combo) { HOLO.entCombo = combo; if (HOLO.modo === 'tecnica' || HOLO.modo === 'combo') HOLO.modo = combo ? 'combo' : 'tecnica'; HOLO._fase = null; HOLO._paso = null; }
   window.tecModo = function (m) {
+    document.querySelectorAll('.ent-modos button').forEach(function (b) { var on = b.getAttribute('data-m') === m; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    var c = document.getElementById('tec3d-fam'), tp = document.getElementById('tec3d-tipos'), pr = document.getElementById('ent-practicar');
+    tecModoActual = m;
+    if (pr) pr.hidden = m !== 'combos';
+    if (m === 'guardia' || m === 'combos') {
+      if (c) { c.hidden = true; c.innerHTML = ''; }
+      if (m === 'guardia') { if (tp) tp.innerHTML = ''; window.tecElegir('guardia'); return; }
+      var lista = (typeof COMBOS !== 'undefined') ? COMBOS : [];
+      if (tp) tp.innerHTML = lista.map(function (k) { return '<button type="button" data-c="' + k.id + '" aria-pressed="false" onclick="entCombo(\'' + k.id + '\')">' + k.name + '</button>'; }).join('');
+      if (lista[0]) window.entCombo(lista[0].id);
+      return;
+    }
     var fams = MODOS[m]; if (!fams) return;
-    document.querySelectorAll('.tec3d-modo button').forEach(function (b) { var on = b.getAttribute('data-m') === m; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
-    var c = document.getElementById('tec3d-fam');
+    if (c) c.hidden = false;
     if (c) {
       c.style.gridTemplateColumns = 'repeat(' + fams.length + ',1fr)'; c.classList.toggle('cuatro', fams.length > 3);
       tecModoActual = m;
@@ -21959,15 +22042,47 @@ html.es-app #page-app#page-app #cronometro .card > div[style*="height:3px"]{disp
     window.tecElegir(F.tipos[0]);
   };
   window.tecElegir = function (t) {
-    if (!TEC[t]) return;
-    HOLO.tec = t; HOLO._tt = 0.55;                               // el golpe sale enseguida
+    if (t !== 'guardia' && !TEC[t]) return;
+    modoHolo(false);
+    HOLO.tec = t; HOLO._tt = t === 'guardia' ? 0 : 0.3; HOLO._fase = null;
     var n = document.getElementById('tec3d-nombre'), x = document.getElementById('tec3d-txt');
-    if (n) n.textContent = TEC[t][1]; if (x) x.textContent = TEC[t][2];
-    var d = DET[t], dc = document.getElementById('tec3d-det-c');
-    if (dc && d) dc.innerHTML = '<p class="tec3d-dist"><b>Distancia:</b> ' + d[0] + '</p><ol>' + d[1].map(function (p) { return '<li>' + p + '</li>'; }).join('') + '</ol><p class="tec3d-err"><b>Error común:</b> ' + d[2] + '</p>';
+    if (t === 'guardia') {
+      HOLO.fases = GUARDIA_PASOS;
+      if (n) n.textContent = 'Guardia'; if (x) x.innerHTML = 'Así te paras antes de cualquier golpe. <b>Ortodoxo:</b> izquierda adelante; <b>zurdo:</b> al revés.';
+    } else {
+      var d = DET[t];
+      HOLO.fases = { stops: paradasDe(t), textos: d ? d[1] : [], partes: PARTES[t] || [[], [], []] };
+      if (n) n.textContent = TEC[t][1];
+      if (x) x.innerHTML = d ? '<b>Distancia:</b> ' + d[0] + ' · <b>Error común:</b> ' + d[2] : TEC[t][2];
+    }
+    mostrarPaso('', '', []);
     document.querySelectorAll('#tec3d-tipos button').forEach(function (b) { var on = b.getAttribute('data-t') === t; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
   };
-  if (document.getElementById('tec3d-tipos')) window.tecModo('golpes');
+  window.entCombo = function (id) {
+    var c = (typeof COMBOS !== 'undefined') ? COMBOS.find(function (k) { return k.id === id; }) : null; if (!c) return;
+    modoHolo(true); HOLO.fases = null; window.comboVer3D(c);
+    var n = document.getElementById('tec3d-nombre'), x = document.getElementById('tec3d-txt');
+    if (n) n.textContent = c.name;
+    if (x) x.innerHTML = '<b>' + c.level + ' · distancia ' + c.dist.toLowerCase() + '.</b> ' + c.desc + ' ' + c.tip;
+    mostrarPaso('', '', []);
+    document.querySelectorAll('#tec3d-tipos button').forEach(function (b) { var on = b.getAttribute('data-c') === id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  };
+  window.entPracticar = function () { if (comboActual && typeof practicarCombo === 'function') practicarCombo(comboActual.id); };
+  window.entPasoAPaso = function () {
+    HOLO.pasoAPaso = !HOLO.pasoAPaso; HOLO._fase = null;
+    var b = document.getElementById('ent-pap'); if (b) { b.classList.toggle('on', HOLO.pasoAPaso); b.setAttribute('aria-pressed', HOLO.pasoAPaso ? 'true' : 'false'); }
+  };
+  HOLO.pasoAPaso = true;
+  /* Pantalla completa: la figura ocupa toda la pantalla y los controles quedan abajo */
+  window.entPantalla = function (cerrar) {
+    var e = document.getElementById('ent'); if (!e) return;
+    var on = cerrar ? false : !e.classList.contains('ent-full');
+    e.classList.toggle('ent-full', on); document.documentElement.classList.toggle('ent-abierto', on);
+    var b = document.getElementById('ent-full-b'); if (b) b.setAttribute('aria-label', on ? 'Salir de pantalla completa' : 'Ver en pantalla completa');
+    if (HOLO.ajustar) setTimeout(HOLO.ajustar, 30);
+  };
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && document.documentElement.classList.contains('ent-abierto')) window.entPantalla(true); });
+  if (document.getElementById('tec3d-tipos')) window.tecModo('guardia');
   window.tecLento = function () {
     HOLO.lento = !HOLO.lento;
     document.querySelectorAll('.tec3d-lento').forEach(function (b) { b.classList.toggle('on', HOLO.lento); b.setAttribute('aria-pressed', HOLO.lento ? 'true' : 'false'); });
@@ -21998,6 +22113,45 @@ html.es-app #page-app#page-app #cronometro .card > div[style*="height:3px"]{disp
 .tec3d-pie p{flex:1;margin:0;font-size:13px;line-height:1.45;color:rgba(235,235,245,.7)}
 .tec3d-lento{flex:none;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid #48484a;background:transparent;color:#fff;font:600 13px -apple-system,system-ui,sans-serif;cursor:pointer}
 .tec3d-lento.on{background:#63e6be;border-color:#63e6be;color:#000}
+</style>
+<style id="entrenador">
+#ent{margin-bottom:15px}
+#tec3d-holo.ent-escena{height:clamp(320px,48svh,520px);margin:0 0 10px;border-radius:22px}
+.ent-full-b{position:absolute;right:10px;top:10px;z-index:3;width:40px;height:40px;border-radius:50%;border:0;background:rgba(28,28,30,.75);color:#fff;display:grid;place-items:center;cursor:pointer;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.ent-full-b:focus-visible{outline:2px solid #63e6be;outline-offset:2px}
+.ent-paso{display:flex;gap:10px;align-items:flex-start;min-height:84px;margin-bottom:10px;padding:11px 14px;border-radius:16px;background:#1c1c1e}
+.ent-paso:not(.on) .ent-num{visibility:hidden}
+.ent-paso:not(.on) p{color:rgba(235,235,245,.45)}
+.ent-num{flex:none;min-width:34px;height:24px;padding:0 7px;border-radius:999px;background:#63e6be;color:#000;font:700 12px -apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;display:grid;place-items:center}
+.ent-paso p{margin:0;font:600 15px/1.35 -apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;color:#fff}
+.ent-modos{display:flex;gap:2px;padding:3px;border-radius:14px;background:#2c2c2e;overflow-x:auto;scrollbar-width:none}
+.ent-modos::-webkit-scrollbar{display:none}
+.ent-modos button{flex:1 1 0;min-width:0;min-height:38px;padding:0 3px;border:0;border-radius:11px;background:transparent;color:rgba(235,235,245,.65);font:600 13px -apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.ent-modos button.on{background:#63e6be;color:#000}
+.ent-modos button:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+#tec3d-fam{margin-top:8px}
+#tec3d-fam[hidden]{display:none}
+.ent-tipos{margin-top:10px;flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.ent-tipos::-webkit-scrollbar{display:none}
+.ent-tipos button{flex:none;white-space:nowrap}
+.ent-tipos button.paso{box-shadow:inset 0 0 0 2px #63e6be}
+.ent-nota{margin:10px 2px 0;font-size:12.5px;line-height:1.45;color:rgba(235,235,245,.65)}
+.ent-nota b{color:#fff;font-weight:600}
+.ent-botones{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.ent-practicar{margin-left:auto;min-height:36px;padding:0 14px;border-radius:999px;border:0;background:#30d158;color:#000;font:600 13px -apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;cursor:pointer}
+.ent-mas{margin-top:14px}
+.ent-mas > summary{cursor:pointer;list-style:none;min-height:46px;display:flex;align-items:center;justify-content:center;border-radius:14px;background:#1c1c1e;color:#fff;font:600 14px -apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif}
+.ent-mas > summary::-webkit-details-marker{display:none}
+.ent-mas[open] > summary{margin-bottom:12px}
+/* Pantalla completa */
+#ent.ent-full{position:fixed;inset:0;z-index:2147483000;margin:0;background:#000;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+#ent.ent-full #tec3d-holo.ent-escena{flex:1;height:auto;margin:0;border-radius:0;border:0}
+#ent.ent-full .ent-ctrl{padding:10px 14px 14px;background:#000}
+#ent.ent-full .ent-mas{display:none}
+#ent.ent-full .ent-nota{display:none}
+html.ent-abierto, html.ent-abierto body{overflow:hidden}
+html.ent-abierto #mobile-nav, html.ent-abierto #bus-fab, html.ent-abierto .atb{visibility:hidden}
+#ent.ent-full .ent-paso{background:#1c1c1e}
 </style>
 <style id="boxeo-tec">
 .bx-lista{margin:0;padding-left:18px;display:grid;gap:7px;font-size:13px;line-height:1.45;color:rgba(235,235,245,.85)}

@@ -87,16 +87,22 @@ async function recorrido(b, reducir) {
   }
   // Funciones clave: cada una se salta sola si todavía no existe en la versión que se revisa
   const paso = async (nombre, fn, espera) => { lugar(nombre); try { await p.evaluate(fn); } catch (e) { hallazgos.push(`${nombre}: ${e.message.split('\n')[0]}`); } await p.waitForTimeout(espera || 300); };
-  await paso('técnica 3D', async () => {
+  await paso('entrenador 3D', async () => {
     if (typeof tecModo !== 'function') return; irA('boxing'); switchTab('boxing', 't-hub');
-    for (const m of ['golpes', 'defensa', 'distancia']) { tecModo(m); for (const f of document.querySelectorAll('#tec3d-fam button')) { f.click(); for (const t of document.querySelectorAll('#tec3d-tipos button')) { t.click(); await new Promise((r) => setTimeout(r, 25)); } } }
+    for (const m of ['guardia', 'golpes', 'defensa', 'distancia', 'combos']) {
+      tecModo(m);
+      const fams = [...document.querySelectorAll('#tec3d-fam button')];
+      for (const f of (fams.length ? fams : [null])) { if (f) f.click(); for (const t of document.querySelectorAll('#tec3d-tipos button')) { t.click(); await new Promise((r) => setTimeout(r, 25)); } }
+    }
     tecLento(); tecLento();
+    if (typeof entPasoAPaso === 'function') { entPasoAPaso(); entPasoAPaso(); }
+    if (typeof entPantalla === 'function') { entPantalla(); await new Promise((r) => setTimeout(r, 200)); entPantalla(true); }
+    const pr = document.getElementById('ent-practicar'); if (pr && !pr.hidden) pr.click();
   }, 600);
-  await paso('combos', async () => {
-    if (typeof COMBOS === 'undefined') return; switchTab('boxing', 't-combos');
+  await paso('combos (lista antigua)', async () => {
+    if (typeof COMBOS === 'undefined' || !document.getElementById('t-combos')) return; switchTab('boxing', 't-combos');
     for (const c of COMBOS) { verCombo(c.id, true); await new Promise((r) => setTimeout(r, 40)); }
-    const b = document.querySelector('[onclick^="practicarCombo"]'); if (b) b.click();
-  }, 500);
+  }, 300);
   await paso('quiz', async () => {
     if (typeof iniciarQuiz !== 'function') return; switchTab('boxing', 't-practica'); iniciarQuiz();
     for (let i = 0; i < 5; i++) { const b = document.querySelector('#quiz-container button:not(.day-cta)'); if (b) b.click(); await new Promise((r) => setTimeout(r, 1500)); }
