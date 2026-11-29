@@ -52,7 +52,7 @@ El holograma vive en el bloque `<script id="cam27">` de `index.html`, dentro de 
 - Cuerpo en menta `#63e6be`, juntas en menta claro `#9ff5dc`, guantes en rojo `#ff453a`, fondo negro. El blanco solo como destello del golpe.
 - Sin emojis ni texto dentro del 3D. La etiqueta "Holograma · demo / en vivo" es HTML y solo se escribe cuando cambia.
 - Respeta `prefers-reduced-motion` y la clase `sin-movimiento`: con cualquiera de los dos, la demo queda en guardia quieta, sin ondas, partículas ni giro. El holograma sí sigue a la persona si hay cámara.
-- El contador de golpes debe verse sin desplazarse en un teléfono de 390×844: no hagas la caja del holograma más alta de ~240 px.
+- En la Cámara AI el holograma es grande solo con la cámara apagada; encendida va en una ventanita de 116×170 en la esquina, para no tapar a la persona ni competir con MediaPipe.
 - Debe verse bien de frente y girado: revisa siempre `4-girado.png`.
 
 ## Ideas de mejora, de más a menos impacto

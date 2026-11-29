@@ -22083,6 +22083,38 @@ html.es-app #page-app#page-app #cronometro .card > div[style*="height:3px"]{disp
   };
   document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && document.documentElement.classList.contains('ent-abierto')) window.entPantalla(true); });
   if (document.getElementById('tec3d-tipos')) window.tecModo('guardia');
+
+  /* ═══ CÁMARA AI A PANTALLA COMPLETA: tu video ocupa todo; números, golpes y holograma van encima ═══ */
+  var cam2 = document.getElementById('cam2'), vigila = null;
+  if (cam2) {
+    cam2.classList.add('pantalla');
+    var flash = document.createElement('div'); flash.id = 'cam2-flash'; flash.className = 'cam2-flash'; flash.setAttribute('aria-live', 'polite');
+    (cam2.querySelector('.cam2-inner') || cam2).appendChild(flash);
+  }
+  var NOMBRE_CAM = { jab: 'Jab', cross: 'Recto', hook: 'Cruzado', uppercut: 'Gancho' };
+  function camAbiertaVis() { return cam2 && cam2.style.display !== 'none'; }
+  function cam2Flash(txt, col) {
+    var f = document.getElementById('cam2-flash'); if (!f || !txt) return;
+    f.textContent = txt; f.style.color = col || '#fff'; f._t0 = Date.now();
+    f.classList.remove('on'); void f.offsetWidth; f.classList.add('on');
+    clearTimeout(f._t); f._t = setTimeout(function () { f.classList.remove('on'); }, 750);
+  }
+  var rgCam = window.registrarGolpe;
+  if (typeof rgCam === 'function') window.registrarGolpe = function (side, now, tipo) {
+    var r = rgCam.apply(this, arguments), f = document.getElementById('cam2-flash');
+    if (camAbiertaVis() && tipo && !(f && Date.now() - (f._t0 || 0) < 120)) {     // si ya salió "Jab al cuerpo", no lo pisa
+      var c = COLOR_GOLPE[tipo] != null ? COLOR_GOLPE[tipo] : 0xffffff;
+      cam2Flash(NOMBRE_CAM[tipo] || tipo, '#' + ('000000' + c.toString(16)).slice(-6));
+    }
+    return r;
+  };
+  var fdCam = window.flashDefensa;
+  if (typeof fdCam === 'function') window.flashDefensa = function (txt) { var r = fdCam.apply(this, arguments); if (camAbiertaVis()) cam2Flash(txt, '#63e6be'); return r; };
+  /* Con la cámara apagada el holograma hace la demo en grande; al encenderla se va a una ventanita en la esquina */
+  function estadoCam() { if (!cam2) return; var a = typeof camState !== 'undefined' && !!camState.activa; if (cam2.classList.contains('activa') !== a) cam2.classList.toggle('activa', a); }
+  var abrirP = window.abrirCam2, cerrarP = window.cerrarCam2;
+  if (typeof abrirP === 'function') window.abrirCam2 = function () { var r = abrirP.apply(this, arguments); estadoCam(); clearInterval(vigila); vigila = setInterval(estadoCam, 300); return r; };
+  if (typeof cerrarP === 'function') window.cerrarCam2 = function () { clearInterval(vigila); vigila = null; var r = cerrarP.apply(this, arguments); if (cam2) cam2.classList.remove('activa'); return r; };
   window.tecLento = function () {
     HOLO.lento = !HOLO.lento;
     document.querySelectorAll('.tec3d-lento').forEach(function (b) { b.classList.toggle('on', HOLO.lento); b.setAttribute('aria-pressed', HOLO.lento ? 'true' : 'false'); });
@@ -22113,6 +22145,40 @@ html.es-app #page-app#page-app #cronometro .card > div[style*="height:3px"]{disp
 .tec3d-pie p{flex:1;margin:0;font-size:13px;line-height:1.45;color:rgba(235,235,245,.7)}
 .tec3d-lento{flex:none;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid #48484a;background:transparent;color:#fff;font:600 13px -apple-system,system-ui,sans-serif;cursor:pointer}
 .tec3d-lento.on{background:#63e6be;border-color:#63e6be;color:#000}
+</style>
+<style id="cam2pantalla">
+#cam2.pantalla{padding:0;overflow:hidden;background:#000}
+#cam2.pantalla .cam2-inner{max-width:none;margin:0;height:100%;position:relative}
+#cam2.pantalla .cam2-videoslot{position:absolute;inset:0;margin:0;border:0;border-radius:0;box-shadow:none;background:#000}
+#cam2.pantalla #cam-wrapper{position:absolute !important;inset:0;width:100% !important;height:100% !important;aspect-ratio:auto !important;border-radius:0 !important;background:#000 !important}
+#cam2.pantalla #cam-video,#cam2.pantalla #cam-canvas{position:absolute;inset:0;width:100% !important;height:100% !important;object-fit:cover}
+#cam2.pantalla #cam-placeholder{display:none !important}
+#cam2.pantalla .cam2-head{position:absolute;z-index:5;top:calc(env(safe-area-inset-top,0px) + 14px);left:12px;margin:0;padding:9px 14px;border-radius:999px;background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);font-size:15px}
+#cam2.pantalla ~ #cam2-close, #cam2-close{z-index:9730}
+#cam2.pantalla .cam2-guardia{position:absolute;z-index:5;top:calc(env(safe-area-inset-top,0px) + 66px);left:12px;right:12px;margin:0}
+#cam2.pantalla .cam2-guardia > span{color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+#cam2.pantalla .cam2-guardia div{background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+#cam2.pantalla .cam2-grid{position:absolute;z-index:5;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 116px);margin:0;display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:8px}
+#cam2.pantalla .cam2-card{min-height:0;padding:9px 10px;border:0;border-radius:16px;background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);justify-content:center}
+#cam2.pantalla .cam2-card::after{display:none}
+#cam2.pantalla .cam2-card:nth-child(2){display:none}
+#cam2.pantalla .cam2-ring-svg,#cam2.pantalla .cam2-gauge{display:none}
+#cam2.pantalla .cam2-ring-center{position:static}
+#cam2.pantalla .cam2-big{font-size:42px}
+#cam2.pantalla .cam2-mid{font-size:22px;color:#fff}
+#cam2.pantalla .cam2-lbl{color:rgba(235,235,245,.75);margin-bottom:2px !important}
+#cam2.pantalla .cam2-barwrap{height:8px;margin-top:4px}
+#cam2.pantalla .cam2-holo{position:absolute;z-index:4;margin:0;left:50%;top:54%;width:min(88vw,430px);height:min(50vh,460px);transform:translate(-50%,-50%);border-radius:22px;background:transparent;transition:width .35s,height .35s,top .35s,left .35s,transform .35s}
+#cam2.pantalla.activa .cam2-holo{left:calc(100% - 128px);top:calc(100% - 270px - env(safe-area-inset-bottom,0px));width:116px;height:170px;transform:none;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.14)}
+#cam2.pantalla .cam2-actions{position:absolute;z-index:6;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 16px)}
+#cam2.pantalla .cam2-actions{display:flex;gap:10px}
+#cam2.pantalla #cam2-start{flex:2 1 0 !important;width:auto !important;min-width:0 !important;min-height:54px;font-size:17px !important;color:#000 !important}
+#cam2.pantalla .cam2-actions .ghost-btn{flex:1 1 0 !important;width:auto !important;min-width:0 !important;min-height:54px;background:rgba(0,0,0,.55) !important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#fff !important}
+#cam2.pantalla.activa .cam2-holo-lbl{display:none}
+#cam2.pantalla #cam2-debug{position:absolute;z-index:6;left:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);max-width:64%}
+#cam2.pantalla #cam-guardia-alert{top:auto !important;bottom:calc(env(safe-area-inset-bottom,0px) + 300px) !important;background:rgba(0,0,0,.65) !important;color:#fff !important;font-size:15px !important;padding:9px 18px !important;border-radius:999px !important;white-space:nowrap}
+.cam2-flash{position:absolute;z-index:6;left:0;right:0;top:42%;text-align:center;font:800 46px/1 -apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;letter-spacing:-.02em;text-shadow:0 2px 24px rgba(0,0,0,.7);opacity:0;transform:scale(.92);transition:opacity .15s,transform .15s;pointer-events:none}
+.cam2-flash.on{opacity:1;transform:none}
 </style>
 <style id="entrenador">
 #ent{margin-bottom:15px}

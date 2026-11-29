@@ -58,13 +58,17 @@ node .claude/skills/camara-endura/scripts/test-camara.js index.html [--three rut
 3. Pídele los valores en el pico de un golpe que no se contó o de un movimiento que se contó de más, y mueve el umbral que corresponda en `CAM_UMBRAL`.
 4. Agrega ese movimiento como caso nuevo en `test-camara.js` antes de cambiar el umbral, y confirma que los demás casos siguen pasando.
 
+## Pantalla completa
+
+La Cámara AI (`#cam2.pantalla`, CSS `#cam2pantalla`) ocupa toda la pantalla: el video y el lienzo del esqueleto con `object-fit: cover` (el lienzo mide lo mismo que el video, así quedan alineados), arriba el título, la guardia y los números en vidrio oscuro, cada golpe o defensa en grande al centro (`#cam2-flash`, con `COLOR_GOLPE`; nombres de la app: Jab, Recto, Cruzado, Gancho), y los botones abajo. Con la cámara apagada el holograma hace la demo en grande al centro; con `camState.activa` (`#cam2.activa`, revisado cada 300 ms) se va a una ventanita en la esquina.
+
 ## Reglas de diseño
 
 - Sin emojis (la app los quita sola). Íconos de línea.
 - Holograma en menta `#63e6be`, guantes en rojo `#ff453a`, fondo negro; acción principal en verde `#30d158` con letra negra.
 - Respeta `prefers-reduced-motion` y la clase `sin-movimiento`: nada se anima solo.
 - Un solo renderizador WebGL para el holograma durante toda la visita; se pausa al cerrar la cámara. El Cronómetro ya usa otro y los teléfonos limitan los contextos.
-- El contador de golpes debe verse sin desplazarse en un teléfono de 390×844.
+- El contador de golpes debe verse sin desplazarse en un teléfono de 390×844 (en pantalla completa va arriba, siempre visible).
 
 ## Límites conocidos
 
