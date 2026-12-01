@@ -59,6 +59,7 @@ Para animar bien: primero la pierna o la cadera, después el brazo; en el impact
 ## Dónde vive la técnica en la app (Boxeo)
 
 - **Técnicas** (`#t-hub`): tarjeta 3D con modos Golpes, Defensa y Distancia (`MODOS`, `FAMILIAS`, `TEC` y `DET` en el bloque `cam27`; `DET` = distancia, pasos y error común de cada técnica). Debajo, tarjetas estáticas: Guardia y pasos, Las tres distancias, Qué defensa contra qué golpe, Haz esto.
+- **Estudiar** (`<script id="estudio-js">`, objeto `T`): 12 temas en 4 grupos (fundamentos, golpes, defensa, táctica). Cada lección: Míralo (abre el entrenador con `entIr`), Las claves (3 claves + error común), Practícalo (rounds con temporizador o la Cámara AI) y Compruébalo (3 preguntas con la explicación de la respuesta). Un tema queda dominado con la práctica hecha y 2 de 3 preguntas (+30 XP). Progreso en `state.estudio`. Si cambias una clave o un nombre, cámbialo también aquí.
 - **Combos** (`COMBOS`): cada combo tiene `dist` (Larga, Media, Corta) y `seq` con las claves del holograma (`jab`, `recto`, `cruzado`, `esq_der`…); `COMBO_NOMBRE` las muestra en español.
 - **Práctica** (`QUIZ_PREGUNTAS`): preguntas con los nombres y conceptos de esta skill.
 Si cambias un nombre o un consejo aquí, cámbialo también en esos lugares.

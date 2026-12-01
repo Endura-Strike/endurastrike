@@ -5266,7 +5266,7 @@ html.es-app .app-tab span { font: 500 10px -apple-system, system-ui, sans-serif 
 <section id="boxing" class="apg">
   <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px"><div style="width:5px;height:38px;border-radius:4px;background:linear-gradient(180deg,#ffffff,transparent)"></div><div style="font-size:24px;filter:drop-shadow(0 0 8px #e8192c66)">🥊</div><div><div style="font-family:var(--display);font-size:30px;font-weight:800;text-transform:uppercase;letter-spacing:-1px;line-height:1;color:#ffffff">Boxeo</div><div style="font-size:10px;letter-spacing:1.5px;color:var(--muted);font-family:var(--mono);text-transform:uppercase;margin-top:2px" id="sub-boxing">Sesiones, combos y clips</div></div></div>
   <div class="tabs" id="tabs-boxing">
-    <button class="tab active" onclick="switchTab('boxing','t-hub')">🥊 Entrenador</button>
+    <button class="tab active" onclick="switchTab('boxing','t-hub')">🥊 Técnica</button><button class="tab" onclick="switchTab('boxing','t-estudio');estRender()">Estudiar</button>
     <button class="tab" onclick="switchTab('boxing','t-practica')">🎯 Práctica</button><button class="tab" onclick="switchTab('boxing','t-clips');renderClips()">🎬 Clips</button>
         </div>
   <!-- Hub -->
@@ -5342,6 +5342,7 @@ html.es-app .app-tab span { font: 500 10px -apple-system, system-ui, sans-serif 
   </div>
   <!-- Contador -->
   <!-- Combos -->
+    <div class="tab-content" id="t-estudio"><div id="estudio"></div></div>
     <div class="tab-content" id="t-practica">
     <div class="card" style="margin-bottom:14px">
       <div class="card-title"><span class="ct-dot"></span>Quiz de Boxeo</div>
@@ -21685,7 +21686,7 @@ html.es-app #page-app#page-app #cronometro .card > div[style*="height:3px"]{disp
     function perfil(pts) { return new THREE.LatheGeometry(pts.map(function (q) { return new THREE.Vector2(q[1], q[0] - 0.5); }), 16); }
     var gForma = {}; Object.keys(FORMAS).forEach(function (k) { gForma[k] = ['brazo', 'ante', 'muslo', 'pierna'].indexOf(k) >= 0 ? musculo(k) : perfil(FORMAS[k]); });
     var mCuerpo = mat(0x63e6be, 1.15, 1), mJunta = mat(0x9ff5dc, 0.9), mTorso = mat(0x63e6be, 1.2, 1.25), mDelt = mat(0x63e6be, 0.85, 1), mShort = mat(0xff453a, 1.05, 0.8, 0xb3161c);
-    var mPretina = mat(0x9ff5dc, 0.9, 0, 0xf2f2f2), mZapato = mat(0x63e6be, 1.15, 0.7, 0x1e1e22);
+    var mVenda = mat(0x9ff5dc, 0.85, 0.5, 0xf2f2f2), mPretina = mat(0x9ff5dc, 0.9, 0, 0xf2f2f2), mZapato = mat(0x63e6be, 1.15, 0.7, 0x1e1e22);
     var huesos = HUESOS.map(function (b) { var m = new THREE.Mesh(gForma[b[3]], mCuerpo); m.userData = b; cuerpo.add(m); return m; });
     var cuello = new THREE.Mesh(gCil, mCuerpo), torso = new THREE.Mesh(gForma.torso, mTorso), pelvis = new THREE.Mesh(gForma.cadera, mShort), cabeza = new THREE.Mesh(gForma.cabeza, mCuerpo);
     torso.geometry = tronco(); cabeza.geometry = cabezaGeo();
@@ -21700,14 +21701,29 @@ html.es-app #page-app#page-app #cronometro .card > div[style*="height:3px"]{disp
     var mArt = mat(0x63e6be, 0.55, 0.6);                       // codos y rodillas más tenues: en el holograma ahí se suman tres piezas
     Object.keys(JR).forEach(function (i) { juntas[i].scale.set(JR[i][0], JR[i][1], JR[i][2]); juntas[i].material = +i >= 13 ? mArt : mDelt; });
     var pies = { 27: new THREE.Mesh(gEsf, mZapato), 28: new THREE.Mesh(gEsf, mZapato) };
-    pies[27].scale.set(0.045, 0.032, 0.105); pies[28].scale.set(0.045, 0.032, 0.105); cuerpo.add(pies[27]); cuerpo.add(pies[28]);
+    /* Pie con forma: talón redondo, empeine que sube al tobillo, planta ancha y dedos. En metros; frente = -z, suela en y = 0 */
+    function pieGeo() {
+      var NU = 16, NS = 12, pos = [], idx = [];
+      function lin(u, P) { for (var i = 1; i < P.length; i++) if (u <= P[i][0]) { var a = P[i - 1], b = P[i], k = (u - a[0]) / (b[0] - a[0]); k = k * k * (3 - 2 * k); return a[1] + (b[1] - a[1]) * k; } return P[P.length - 1][1]; }
+      var ANCHO = [[0, 0.012], [0.08, 0.03], [0.3, 0.036], [0.72, 0.047], [0.9, 0.04], [1, 0.016]];
+      var ALTO = [[0, 0.02], [0.1, 0.05], [0.25, 0.075], [0.5, 0.055], [0.75, 0.032], [0.92, 0.022], [1, 0.012]];
+      for (var r = 0; r < NU; r++) {
+        var u = r / (NU - 1), w = lin(u, ANCHO), h = lin(u, ALTO), z = 0.06 - 0.24 * u;
+        for (var j = 0; j < NS; j++) { var th = j / NS * Math.PI * 2; pos.push(w * Math.cos(th), h / 2 + h / 2 * Math.sin(th), z); }
+      }
+      for (var r2 = 0; r2 < NU - 1; r2++) for (var j2 = 0; j2 < NS; j2++) { var a0 = r2 * NS + j2, a1 = r2 * NS + (j2 + 1) % NS; idx.push(a0, a1, a0 + NS, a1, a1 + NS, a0 + NS); }
+      var geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals(); return geo;
+    }
+    var gPieF = pieGeo(); pies[27].geometry = gPieF; pies[28].geometry = gPieF;
+    cuerpo.add(pies[27]); cuerpo.add(pies[28]);
     /* Guante: puño, pulgar y muñequera; se orienta con el antebrazo */
     function guante() {
       var m = mat(0xff453a, 1.4, 0, 0xd81e26), g = new THREE.Group();
       var puno = new THREE.Mesh(gEsf, m); puno.scale.set(0.074, 0.068, 0.09);
       var pulgar = new THREE.Mesh(gEsf, m); pulgar.scale.set(0.026, 0.028, 0.048); pulgar.position.set(0.058, 0.018, -0.004); pulgar.rotation.y = -0.35;
       var muneca = new THREE.Mesh(gCil, m); muneca.scale.set(0.048, 0.075, 0.048); muneca.rotation.x = Math.PI / 2; muneca.position.z = -0.095;
-      g.add(puno); g.add(pulgar); g.add(muneca); g.userData.mat = m; cuerpo.add(g); return g;
+      var venda = new THREE.Mesh(gCil, mVenda); venda.scale.set(0.04, 0.05, 0.04); venda.rotation.x = Math.PI / 2; venda.position.z = -0.152;   // vendas en la muñeca
+      g.add(puno); g.add(pulgar); g.add(muneca); g.add(venda); g.userData.mat = m; cuerpo.add(g); return g;
     }
     var guantes = { 15: guante(), 16: guante() };
     /* Estela de luz que deja el guante al golpear */
@@ -21888,9 +21904,9 @@ html.es-app #page-app#page-app #cronometro .card > div[style*="height:3px"]{disp
         d.quaternion.setFromUnitVectors(Y, dirE); d.position.addScaledVector(dirE, 0.03).addScaledVector(ejeY, 0.008);
       });
       [27, 28].forEach(function (i) {
-        var pie = pies[i]; pie.position.copy(v3(i)); pie.position.y -= 0.035; pie.position.addScaledVector(ejeZ, -0.055); pie.quaternion.copy(giroTronco);
-        var lp = luzPie[i], alto = Math.max(0, pie.position.y + 0.9);                 // cuánto se levantó el pie del piso
-        lp.position.set(pie.position.x, -0.975, pie.position.z);
+        var pie = pies[i]; pie.position.copy(v3(i)); pie.position.y -= 0.075; pie.quaternion.copy(giroTronco);
+        var lp = luzPie[i], alto = Math.max(0, pie.position.y + 0.935);                 // cuánto se levantó el pie del piso
+        lp.position.set(pie.position.x, -0.975, pie.position.z); lp.position.addScaledVector(ejeZ, -0.05);
         lp.material.opacity = Math.max(0.12, 0.8 - alto * 10); lp.scale.set(0.28 + alto * 2, 0.28 + alto * 2, 1);
       });
       [15, 16].forEach(function (i) {
@@ -22211,6 +22227,17 @@ html.es-app #page-app#page-app #cronometro .card > div[style*="height:3px"]{disp
     mostrarPaso('', '', []);
     document.querySelectorAll('#tec3d-tipos button').forEach(function (b) { var on = b.getAttribute('data-c') === id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
   };
+  /* Desde Estudiar: abre el entrenador en la técnica pedida, con paso a paso */
+  window.entIr = function (t, combo, dist) {
+    if (combo) { window.tecModo('combos'); window.entCombo(combo); }
+    else if (dist) { window.tecModo('distancia'); window.tecFamilia(dist); }
+    else if (t === 'guardia') window.tecModo('guardia');
+    else {
+      var hecho = false;
+      ['golpes', 'defensa'].forEach(function (m) { if (hecho) return; MODOS[m].forEach(function (f) { if (!hecho && FAMILIAS[f].tipos.indexOf(t) >= 0) { window.tecModo(m); window.tecFamilia(f); window.tecElegir(t); hecho = true; } }); });
+    }
+    if (!HOLO.pasoAPaso && window.entPasoAPaso) window.entPasoAPaso();
+  };
   window.entPracticar = function () { if (comboActual && typeof practicarCombo === 'function') practicarCombo(comboActual.id); };
   window.entPasoAPaso = function () {
     HOLO.pasoAPaso = !HOLO.pasoAPaso; HOLO._fase = null;
@@ -22443,6 +22470,248 @@ html #hoy .fo-sim { display: none !important; }
 html.es-app #page-app#page-app .atb { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 html.es-app #page-app#page-app .atb > div:last-child { position: fixed !important; top: 10px !important; right: 112px !important; margin: 0 !important; z-index: 61; }
 @media (min-width: 861px) { html.es-app #page-app#page-app .atb > div:last-child { top: 14px !important; right: 126px !important; } }
+</style>
+<script id="estudio-js">
+/* ═══ ESTUDIAR: eliges un tema y una lección corta te lleva de verlo a dominarlo ═══
+   Mira (entrenador 3D) → Claves → Practica (rounds con temporizador o la Cámara AI) → Comprueba (3 preguntas con explicación).
+   Contenido según la skill tecnica-boxeo. Progreso en state.estudio[id] = { visto, practica, quiz }. */
+(function () {
+  var GRUPOS = [['Fundamentos', ['guardia', 'pasos']], ['Golpes', ['jab', 'recto', 'cruzado', 'gancho', 'cuerpo']], ['Defensa', ['esquivas', 'bloqueos', 'agachada']], ['Táctica', ['distancia', 'contra']]];
+  var T = {
+    guardia: { n: 'La guardia', d: 'Cómo pararte antes de cualquier golpe', ver: ['guardia'],
+      claves: ['Pies algo más abiertos que los hombros; el de atrás, atrasado y en diagonal.', 'Mano de adelante en la mejilla, la de atrás en la mandíbula, codos cerrados.', 'Mentón abajo, rodillas sueltas y el peso sobre la parte delantera de los pies.'],
+      error: 'Bajar las manos o pararse de frente: abre la cara y el cuerpo.',
+      drill: { txt: 'Quédate en guardia y rebota suave sobre la punta de los pies. Al terminar cada round, revisa en un espejo manos, codos y mentón.', r: 3, s: 30 },
+      q: [['¿Dónde va la mano de atrás?', ['En la mandíbula', 'En la cintura', 'Adelante, estirada'], 0, 'La de atrás protege la mandíbula; la de adelante queda a la altura de la mejilla.'],
+        ['¿Cómo van los pies?', ['Juntos y paralelos', 'Más abiertos que los hombros, el de atrás atrasado', 'Uno detrás del otro, en línea'], 1, 'Abiertos y escalonados: así tienes equilibrio para golpear y moverte.'],
+        ['¿Por qué bajas el mentón?', ['Para ver el suelo', 'Para protegerlo detrás de hombros y guantes', 'Para respirar mejor'], 1, 'Un mentón alto es el blanco más fácil.']] },
+    pasos: { n: 'Los pasos', d: 'Moverte sin perder la guardia', ver: ['paso_adelante'],
+      claves: ['Mueve primero el pie del lado al que vas; el otro lo sigue la misma distancia.', 'Pasos cortos: un paso largo desarma la guardia.', 'Los pies nunca se cruzan ni se juntan; terminas en la misma guardia.'],
+      error: 'Cruzar los pies o dar pasos largos: pierdes el equilibrio.',
+      drill: { txt: 'Muévete en un cuadrado: adelante, a un lado, atrás y al otro lado. Guardia arriba todo el tiempo.', r: 3, s: 45 },
+      q: [['Para ir a tu derecha, ¿qué pie mueves primero?', ['El derecho', 'El izquierdo', 'Los dos juntos'], 0, 'Siempre primero el pie del lado hacia el que vas.'],
+        ['Para salir de las cuerdas es mejor...', ['Retroceder en línea recta', 'Salir en ángulo con un paso lateral o un pivote', 'Quedarte quieto'], 1, 'En línea recta sigues en su camino; en ángulo sales de su línea.'],
+        ['¿Sobre qué pie se hace el pivote?', ['El de adelante', 'El de atrás', 'Ninguno'], 0, 'Giras sobre la punta del pie de adelante y el de atrás describe un arco.']] },
+    jab: { n: 'El jab', d: 'El golpe más importante', ver: ['jab'],
+      claves: ['El puño sale recto desde la mejilla y gira al final, con la palma abajo.', 'El hombro de adelante sube y cubre el mentón.', 'Vuelve a la cara por el mismo camino, igual de rápido.'],
+      error: 'Bajar la mano de atrás mientras sale el jab.',
+      drill: { txt: 'Solo jab: rápido, recto y de vuelta a la mejilla. Cuenta en voz alta.', r: 3, s: 30, cam: true },
+      q: [['¿Con qué mano se tira el jab?', ['La de adelante', 'La de atrás', 'Cualquiera'], 0, 'El jab es el recto de la mano de adelante.'],
+        ['Mientras sale el jab, la mano de atrás...', ['Se queda en la mandíbula', 'Baja para tomar impulso', 'Va hacia adelante'], 0, 'Si la bajas, te contragolpean con el recto.'],
+        ['¿Para qué sirve el jab?', ['Solo para noquear', 'Medir la distancia, molestar y preparar otros golpes', 'Para descansar'], 1, 'Es la herramienta para medir, tapar la visión y abrir el camino del recto.']] },
+    recto: { n: 'El recto', d: 'La mano de atrás, con todo el cuerpo', ver: ['recto'],
+      claves: ['Empuja con el pie de atrás y pivotea sobre la punta.', 'Gira la cadera y el hombro de atrás; el puño va recto al centro.', 'La mano de adelante vuelve a la cara.'],
+      error: 'Lanzar solo con el brazo: pierde fuerza y carga el hombro.',
+      drill: { txt: '1-2 (jab y recto). Gira la cadera y pivotea el pie de atrás en cada recto.', r: 3, s: 30, cam: true },
+      q: [['¿De dónde sale la fuerza del recto?', ['Del brazo', 'Del pie de atrás, la cadera y el hombro', 'Del cuello'], 1, 'El pie empuja, la cadera gira y el brazo solo entrega el golpe.'],
+        ['Al tirar el recto, el pie de atrás...', ['Se queda plano', 'Pivotea sobre la punta', 'Se levanta del suelo'], 1, 'Pivotear deja girar la cadera.'],
+        ['¿En qué distancia se usa más?', ['Larga y media', 'Solo en corta', 'En ninguna'], 0, 'Es un golpe largo: va detrás del jab.']] },
+    cruzado: { n: 'El cruzado', d: 'El golpe de lado (hook)', ver: ['cruzado'],
+      claves: ['Codo a la altura del hombro, brazo doblado cerca de 90°.', 'Pivotea el pie de adelante y gira la cadera.', 'El puño hace un arco corto hacia el centro.'],
+      error: 'Abrir el golpe o bajar el codo antes: se ve venir.',
+      drill: { txt: '1-2-3 (jab, recto y cruzado). El codo del cruzado a la altura del hombro.', r: 3, s: 30, cam: true },
+      q: [['En el cruzado, el codo va...', ['Pegado abajo', 'A la altura del hombro', 'Por encima de la cabeza'], 1, 'Así el antebrazo queda horizontal y el golpe es corto.'],
+        ['¿Qué gira primero?', ['La muñeca', 'El pie de adelante y la cadera', 'La cabeza'], 1, 'El giro sale de abajo hacia arriba.'],
+        ['El error más común del cruzado es...', ['Abrirlo mucho y que se vea venir', 'Tirarlo corto', 'Girar la cadera'], 0, 'Un cruzado abierto es lento y el rival lo ve.']] },
+    gancho: { n: 'El gancho', d: 'El golpe que sube (uppercut)', ver: ['gancho'],
+      claves: ['Baja un poco hacia tu lado de adelante.', 'Sube con las piernas y la cadera; el codo queda abajo.', 'Palma hacia ti y recorrido corto.'],
+      error: 'Bajar mucho la mano antes de lanzarlo: lo delata.',
+      drill: { txt: 'Ganchos alternados (5-6): baja un poco con las rodillas y sube con las piernas.', r: 3, s: 30, cam: true },
+      q: [['El gancho (uppercut) es un golpe que...', ['Va recto', 'Va de lado', 'Sube de abajo hacia arriba'], 2, 'Sube por dentro de la guardia del rival.'],
+        ['¿En qué distancia funciona mejor?', ['Larga', 'Corta', 'En ninguna'], 1, 'Es corto: necesita estar cerca.'],
+        ['¿De dónde sale su fuerza?', ['De las piernas y la cadera', 'Solo del hombro', 'De bajar mucho la mano'], 0, 'Las piernas empujan hacia arriba y la cadera gira.']] },
+    cuerpo: { n: 'Golpes al cuerpo', d: 'Bajar la guardia del rival', ver: ['jab_cuerpo'],
+      claves: ['Baja con las rodillas, no con la espalda.', 'La cabeza sale de la línea del rival.', 'Sube enseguida a la guardia o sigue arriba con otro golpe.'],
+      error: 'Inclinar la espalda: quedas expuesto y sin fuerza.',
+      drill: { txt: 'Abajo y arriba: jab al cuerpo y recto a la cabeza.', r: 3, s: 30, cam: true },
+      q: [['Para golpear al cuerpo bajas...', ['Doblando las rodillas', 'Doblando la espalda', 'Sin bajar'], 0, 'Las rodillas te bajan sin perder equilibrio ni fuerza.'],
+        ['¿Para qué sirve trabajar el cuerpo?', ['Para que el rival baje la guardia y abrir la cabeza', 'Para descansar', 'No sirve'], 0, 'Abajo y arriba: el golpe al cuerpo abre el camino a la cabeza.'],
+        ['Un cruzado al cuerpo se defiende con...', ['El codo pegado a las costillas', 'Una esquiva hacia atrás', 'Las dos manos en la frente'], 0, 'El codo cubre el hígado y las costillas.']] },
+    esquivas: { n: 'Las esquivas', d: 'Que el golpe no llegue', ver: ['esq_der'],
+      claves: ['La cabeza sale de la línea del golpe, lo justo.', 'Gira un poco el torso y dobla cintura y rodillas, no solo el cuello.', 'Quedas cargado para contragolpear.'],
+      error: 'Mover solo el cuello, cerrar los ojos o esquivar de más.',
+      drill: { txt: 'Esquiva a un lado y al otro cada vez que imagines un jab o un recto. Sin cerrar los ojos.', r: 3, s: 30, cam: true },
+      q: [['Al esquivar, la cabeza se mueve...', ['Lo justo para salir de la línea del golpe', 'Lo más lejos posible', 'Hacia el golpe'], 0, 'Si te vas lejos, no llegas a contragolpear.'],
+        ['Para esquivar doblas...', ['Solo el cuello', 'La cintura y las rodillas', 'Nada'], 1, 'Con el cuello solo, la cabeza apenas se mueve y te cansas.'],
+        ['Contra el jab, una buena respuesta es...', ['Esquivar por fuera y tirar el recto', 'Cerrar los ojos', 'Dar la espalda'], 0, 'La esquiva por fuera deja el recto cargado.']] },
+    bloqueos: { n: 'Bloqueos y paradas', d: 'Parar o desviar el golpe', ver: ['parada'],
+      claves: ['Parada: un toque corto con la palma que desvía el golpe.', 'Cubrirse: guantes a la frente y codos juntos para aguantar una ráfaga.', 'Contra el cuerpo, el codo pegado a las costillas.'],
+      error: 'Estirar el brazo para buscar el golpe, o cubrirse y quedarse quieto.',
+      drill: { txt: 'Imagina jabs: páralos con la mano de atrás y responde con tu jab.', r: 3, s: 30 },
+      q: [['Contra el jab, la parada se hace con...', ['La mano de atrás', 'La mano de adelante', 'El hombro'], 0, 'La de atrás desvía y la de adelante queda libre para responder.'],
+        ['Después de cubrirte de una ráfaga...', ['Te quedas cubierto', 'Contragolpeas o sales en ángulo', 'Bajas las manos'], 1, 'Quedarte quieto invita a más golpes.'],
+        ['Si no vas a contragolpear, conviene...', ['Parar o bloquear', 'Esquivar', 'Nada'], 0, 'Si vas a contragolpear, esquiva; si no, para o bloquea.']] },
+    agachada: { n: 'Agachada y pendular', d: 'Pasar por debajo del golpe', ver: ['pendular'],
+      claves: ['Baja hacia un lado con las rodillas.', 'Pasa por debajo del golpe dibujando una U.', 'Sube por el otro lado con un cruzado.'],
+      error: 'Bajar demasiado o quedarte abajo.',
+      drill: { txt: 'Pendula en U bajo un cruzado imaginario y sal con tu cruzado.', r: 3, s: 30, cam: true },
+      q: [['Al pendular, la cabeza dibuja...', ['Una U por debajo del golpe', 'Una línea recta', 'Un círculo hacia atrás'], 0, 'Bajas por un lado y subes por el otro.'],
+        ['Te agachas doblando...', ['La espalda', 'Las rodillas', 'El cuello'], 1, 'Con las rodillas la mirada sigue al frente.'],
+        ['¿Contra qué golpe sirve?', ['Cruzados altos', 'Golpes al cuerpo', 'Ninguno'], 0, 'El cruzado alto pasa por encima de tu cabeza.']] },
+    distancia: { n: 'Las tres distancias', d: 'Larga, media y corta', ver: [null, null, 'larga'],
+      claves: ['Larga: tienes que dar un paso para alcanzar; rectos y pies.', 'Media: alcanzas sin avanzar; combinaciones, cruzados y movimiento de cabeza.', 'Corta: los guantes casi se tocan; ganchos, cruzados cortos y trabajo al cuerpo.'],
+      error: 'Quedarte en media distancia sin golpear ni moverte: ahí es donde más te golpean.',
+      drill: { txt: 'Round 1 de larga (jab y salir), round 2 de media (1-2-3), round 3 de corta (ganchos al cuerpo).', r: 3, s: 45 },
+      q: [['Estás en distancia larga cuando...', ['Debes dar un paso para alcanzar', 'Los guantes casi se tocan', 'Alcanzas sin avanzar'], 0, 'Larga: hay que dar un paso; media: alcanzas sin avanzar; corta: guantes casi juntos.'],
+        ['¿Qué golpes dominan la corta?', ['El jab largo', 'Ganchos y cruzados cortos', 'Ninguno'], 1, 'En corta no hay espacio para estirar el brazo.'],
+        ['Para entrar de larga a media...', ['Detrás del jab', 'De frente con la cabeza quieta', 'Dando la espalda'], 0, 'El jab cubre tu paso.']] },
+    contra: { n: 'Contragolpes', d: 'Defender y golpear a la vez', ver: [null, 'c7'],
+      claves: ['Defender y golpear en el mismo movimiento.', 'Esquiva el jab por fuera y responde con el recto.', 'Pendula el cruzado y sal con tu cruzado del otro lado.'],
+      error: 'Defender y quedarse quieto: el rival vuelve a atacar.',
+      drill: { txt: 'Alterna: esquiva y recto, pendular y cruzado, parada y jab.', r: 3, s: 45, cam: true },
+      q: [['Después de esquivar un jab por fuera, tiras...', ['El recto', 'Nada', 'Un salto'], 0, 'La esquiva te deja cargado para el recto.'],
+        ['Contragolpear significa...', ['Golpear cuando el rival termina su ataque', 'Golpear sin parar', 'Retroceder'], 0, 'El momento justo es cuando su brazo vuelve.'],
+        ['Después de pendular un cruzado sales con...', ['Un cruzado del lado al que sales', 'Un jab desde lejos', 'Un paso atrás'], 0, 'El giro del pendular carga ese cruzado.']] }
+  };
+  var ORDEN = [].concat.apply([], GRUPOS.map(function (g) { return g[1]; }));
+  var actual = null, quiz = null, reloj = null;
+  function prog(id) { if (typeof state === 'undefined') return {}; state.estudio = state.estudio || {}; return state.estudio[id] = state.estudio[id] || {}; }
+  function domina(id) { var p = prog(id); return !!(p.practica && (p.quiz || 0) >= 2); }
+  function guardar() { if (typeof guardarDatos === 'function') guardarDatos(); }
+  function premio(antes) { if (!antes && domina(actual)) { if (typeof ganarXP === 'function') ganarXP(30); if (typeof showToast === 'function') showToast('Tema dominado · +30 XP'); return true; } return false; }
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  var OK = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  function puntos(id) { var p = prog(id); return ['visto', 'practica', 'quiz'].map(function (k) { var on = k === 'quiz' ? (p.quiz || 0) >= 2 : !!p[k]; return '<i class="est-pt' + (on ? ' on' : '') + '"></i>'; }).join(''); }
+
+  window.estRender = function () {
+    var c = document.getElementById('estudio'); if (!c) return;
+    if (reloj) { clearInterval(reloj.iv); reloj = null; }
+    if (actual) return leccion();
+    var hechos = ORDEN.filter(domina).length, sig = ORDEN.filter(function (id) { return !domina(id); })[0];
+    var h = '<div class="est-cab"><h2>Elige qué estudiar</h2><p>Cada tema es una lección corta: lo miras en 3D, aprendes las claves, lo practicas y compruebas que lo entendiste.</p>'
+      + '<div class="est-barra"><span style="width:' + Math.round(hechos / ORDEN.length * 100) + '%"></span></div><p class="est-cuenta">' + hechos + ' de ' + ORDEN.length + ' temas dominados</p></div>';
+    if (sig) h += '<button type="button" class="est-sug" onclick="estAbrir(\'' + sig + '\')"><span class="est-kick">Te toca</span><b>' + T[sig].n + '</b><span>' + T[sig].d + '</span><span class="est-ir">Empezar</span></button>';
+    GRUPOS.forEach(function (g) {
+      h += '<h3 class="est-g">' + g[0] + '</h3><div class="est-lista">';
+      g[1].forEach(function (id) {
+        var t = T[id], dm = domina(id);
+        h += '<button type="button" class="est-tema' + (dm ? ' hecho' : '') + '" onclick="estAbrir(\'' + id + '\')"><span class="est-n">' + t.n + '</span><span class="est-d">' + t.d + '</span><span class="est-pts">' + (dm ? '<em>' + OK + ' Dominado</em>' : puntos(id)) + '</span></button>';
+      });
+      h += '</div>';
+    });
+    c.innerHTML = h;
+  };
+  window.estAbrir = function (id) { actual = id; quiz = null; leccion(); var c = document.getElementById('t-estudio'); if (c) c.scrollIntoView({ block: 'start' }); };
+  window.estVolver = function () { actual = null; window.estRender(); };
+  function paso(n, titulo, hecho, cuerpo) { return '<section class="est-paso' + (hecho ? ' hecho' : '') + '"><div class="est-pc"><span class="est-num">' + (hecho ? OK : n) + '</span><h3>' + titulo + '</h3></div>' + cuerpo + '</section>'; }
+  function leccion() {
+    var c = document.getElementById('estudio'), t = T[actual], p = prog(actual); if (!c || !t) return;
+    var d = t.drill, h = '<button type="button" class="est-volver" onclick="estVolver()">‹ Temas</button><div class="est-cab"><h2>' + t.n + '</h2><p>' + t.d + '</p></div>';
+    h += paso(1, 'Míralo', p.visto, '<p>El entrenador 3D (pestaña Técnica) lo hace paso a paso, se acerca a cada parte del cuerpo y marca con un anillo lo que trabaja.</p><button type="button" class="est-b" onclick="estVer()">Verlo en el entrenador</button>');
+    h += paso(2, 'Las claves', p.visto && p.claves, '<ol class="est-claves">' + t.claves.map(function (k) { return '<li>' + esc(k) + '</li>'; }).join('') + '</ol><p class="est-error"><b>Error común:</b> ' + esc(t.error) + '</p>');
+    h += paso(3, 'Practícalo', p.practica, '<p>' + esc(d.txt) + '</p><div class="est-reloj" id="est-reloj"><b id="est-rt">' + d.r + ' rounds de ' + d.s + ' s</b><span id="est-rs">Descanso de 15 s entre rounds</span></div>'
+      + '<div class="est-bs"><button type="button" class="est-b" id="est-rb" onclick="estReloj()">Empezar rounds</button>' + (d.cam ? '<button type="button" class="est-b sec" onclick="estCamara()">Con la Cámara AI</button>' : '') + '</div>'
+      + (p.practica ? '' : '<button type="button" class="est-link" onclick="estPracticado()">Ya lo practiqué</button>'));
+    h += paso(4, 'Compruébalo', (p.quiz || 0) >= 2, '<div id="est-quiz">' + (p.quiz != null ? '<p>Tu mejor resultado: <b>' + p.quiz + ' de 3</b>.</p>' : '<p>Tres preguntas. Si te equivocas, te explico por qué.</p>') + '<button type="button" class="est-b" onclick="estQuiz()">' + (p.quiz != null ? 'Repetir preguntas' : 'Empezar preguntas') + '</button></div>');
+    if (domina(actual)) h += '<div class="est-fin">' + OK + ' Dominaste este tema. ' + (siguiente() ? '<button type="button" class="est-link" onclick="estAbrir(\'' + siguiente() + '\')">Siguiente: ' + T[siguiente()].n + '</button>' : '¡Terminaste todos los temas!') + '</div>';
+    c.innerHTML = h;
+    prog(actual).claves = true; guardar();
+  }
+  function siguiente() { return ORDEN.filter(function (id) { return id !== actual && !domina(id); })[0]; }
+  window.estVer = function () {
+    var t = T[actual]; prog(actual).visto = true; guardar();
+    if (typeof switchTab === 'function') switchTab('boxing', 't-hub');
+    if (window.entIr) window.entIr(t.ver[0], t.ver[1], t.ver[2]);
+    var e = document.getElementById('ent'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (typeof showToast === 'function') showToast('Cuando termines, vuelve a la pestaña Estudiar');
+  };
+  window.estCamara = function () { if (typeof abrirCam2 === 'function') abrirCam2(); };
+  window.estPracticado = function () { var a = domina(actual); prog(actual).practica = true; guardar(); premio(a); leccion(); };
+  /* Temporizador de rounds: trabajo y descanso, con aviso al cambiar */
+  window.estReloj = function () {
+    var d = T[actual].drill, b = document.getElementById('est-rb');
+    if (reloj) { clearInterval(reloj.iv); reloj = null; if (b) b.textContent = 'Seguir'; return; }
+    var st = reloj = reloj || { round: 1, fase: 'trabajo', resta: d.s };
+    if (b) b.textContent = 'Pausar';
+    function pinta() { var rt = document.getElementById('est-rt'), rs = document.getElementById('est-rs'), m = Math.floor(st.resta / 60), sg = ('0' + st.resta % 60).slice(-2);
+      if (rt) rt.textContent = (st.fase === 'trabajo' ? 'Round ' + st.round + ' de ' + d.r : 'Descanso') + ' · ' + m + ':' + sg;
+      if (rs) rs.textContent = st.fase === 'trabajo' ? d.txt : 'Respira. Sigue el round ' + (st.round + 1) + '.';
+      var r = document.getElementById('est-reloj'); if (r) r.classList.toggle('desc', st.fase !== 'trabajo'); }
+    pinta();
+    st.iv = setInterval(function () {
+      st.resta--;
+      if (st.resta < 0) {
+        if (typeof playSound === 'function') try { playSound('success'); } catch (e) {}
+        if (st.fase === 'trabajo' && st.round < d.r) { st.fase = 'descanso'; st.resta = 15; }
+        else if (st.fase === 'descanso') { st.fase = 'trabajo'; st.round++; st.resta = d.s; }
+        else { clearInterval(st.iv); reloj = null; var a = domina(actual); prog(actual).practica = true; guardar(); if (!premio(a) && typeof showToast === 'function') showToast('¡Práctica completa!'); leccion(); return; }
+      }
+      pinta();
+    }, 1000);
+  };
+  /* Preguntas: una por una, con la explicación cuando te equivocas */
+  window.estQuiz = function () { quiz = { i: 0, ok: 0 }; preg(); };
+  function preg() {
+    var c = document.getElementById('est-quiz'), q = T[actual].q[quiz.i]; if (!c) return;
+    c.innerHTML = '<p class="est-qn">Pregunta ' + (quiz.i + 1) + ' de 3</p><p class="est-q">' + esc(q[0]) + '</p>' + q[1].map(function (o, k) { return '<button type="button" class="est-op" onclick="estResp(' + k + ')">' + esc(o) + '</button>'; }).join('') + '<div id="est-exp" aria-live="polite"></div>';
+  }
+  window.estResp = function (k) {
+    var q = T[actual].q[quiz.i], bien = k === q[2], ops = document.querySelectorAll('#est-quiz .est-op');
+    ops.forEach(function (b, i) { b.disabled = true; if (i === q[2]) b.classList.add('ok'); else if (i === k) b.classList.add('mal'); });
+    if (bien) quiz.ok++;
+    var e = document.getElementById('est-exp');
+    if (e) e.innerHTML = '<p class="' + (bien ? 'est-bien' : 'est-mal') + '"><b>' + (bien ? 'Correcto.' : 'No exactamente.') + '</b> ' + esc(q[3]) + '</p><button type="button" class="est-b" onclick="estSig()">' + (quiz.i < 2 ? 'Siguiente' : 'Ver resultado') + '</button>';
+  };
+  window.estSig = function () {
+    if (quiz.i < 2) { quiz.i++; return preg(); }
+    var p = prog(actual), antes = domina(actual);
+    p.quiz = Math.max(p.quiz || 0, quiz.ok); guardar();
+    if (!premio(antes) && typeof showToast === 'function') showToast(quiz.ok + ' de 3 · ' + (quiz.ok >= 2 ? '¡bien!' : 'repasa las claves y vuelve a intentarlo'));
+    leccion();
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', window.estRender); else window.estRender();
+})();
+</script>
+<style id="estudio-css">
+#estudio{display:grid;gap:12px}
+#tabs-boxing .tab{font-size:13.5px;padding-left:6px;padding-right:6px;white-space:nowrap;min-width:0}
+.est-cab h2{margin:0 0 4px;font:700 24px -apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;color:#fff}
+.est-cab p{margin:0;font-size:13.5px;line-height:1.45;color:rgba(235,235,245,.7)}
+.est-barra{height:8px;border-radius:999px;background:#2c2c2e;overflow:hidden;margin-top:12px}
+.est-barra span{display:block;height:100%;background:#63e6be;border-radius:999px}
+.est-cuenta{margin-top:6px !important;font-size:12.5px !important}
+.est-sug{display:grid;gap:2px;text-align:left;padding:16px;border-radius:20px;border:0;background:linear-gradient(135deg,rgba(99,230,190,.22),#1c1c1e 70%);color:#fff;cursor:pointer;position:relative}
+.est-sug b{font-size:20px}
+.est-sug span{font-size:13px;color:rgba(235,235,245,.75)}
+.est-kick{color:#63e6be !important;font-weight:700;text-transform:uppercase;letter-spacing:.04em;font-size:11px !important}
+.est-ir{position:absolute;right:16px;top:50%;transform:translateY(-50%);background:#30d158;color:#000 !important;font-weight:700;padding:9px 16px;border-radius:999px}
+.est-g{margin:8px 2px 0;font:600 13px -apple-system,system-ui,sans-serif;color:rgba(235,235,245,.6);text-transform:uppercase;letter-spacing:.05em}
+.est-lista{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.est-tema{display:grid;gap:3px;align-content:start;text-align:left;min-height:96px;padding:12px;border-radius:16px;border:0;background:#1c1c1e;color:#fff;cursor:pointer}
+.est-tema.hecho{box-shadow:inset 0 0 0 1.5px #63e6be}
+.est-n{font:600 15px -apple-system,system-ui,sans-serif}
+.est-d{font-size:12px;line-height:1.35;color:rgba(235,235,245,.62)}
+.est-pts{display:flex;gap:5px;align-items:center;margin-top:auto;padding-top:6px}
+.est-pts em{font-style:normal;font-size:12px;font-weight:600;color:#63e6be;display:flex;gap:4px;align-items:center}
+.est-pt{width:20px;height:5px;border-radius:999px;background:#3a3a3c}
+.est-pt.on{background:#63e6be}
+.est-volver{justify-self:start;min-height:36px;padding:0 12px 0 6px;border:0;background:transparent;color:#63e6be;font:600 15px -apple-system,system-ui,sans-serif;cursor:pointer}
+.est-paso{background:#1c1c1e;border-radius:18px;padding:14px}
+.est-pc{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.est-pc h3{margin:0;font:600 17px -apple-system,system-ui,sans-serif;color:#fff}
+.est-num{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#2c2c2e;color:#fff;font:700 13px -apple-system,system-ui,sans-serif}
+.est-paso.hecho .est-num{background:#63e6be;color:#000}
+.est-paso p{margin:0 0 10px;font-size:13.5px;line-height:1.45;color:rgba(235,235,245,.8)}
+.est-claves{margin:0 0 10px;padding-left:20px;display:grid;gap:6px;font-size:14px;line-height:1.45;color:#fff}
+.est-error{font-size:13px !important;color:rgba(235,235,245,.7) !important}
+.est-error b{color:#ffb340}
+.est-b{min-height:44px;padding:0 16px;border-radius:12px;border:0;background:#30d158;color:#000;font:600 15px -apple-system,system-ui,sans-serif;cursor:pointer}
+.est-b.sec{background:#2c2c2e;color:#fff}
+.est-bs{display:flex;gap:8px;flex-wrap:wrap}
+.est-link{margin-top:8px;border:0;background:transparent;color:#63e6be;font:600 14px -apple-system,system-ui,sans-serif;cursor:pointer;padding:6px 0}
+.est-reloj{display:grid;gap:4px;margin:0 0 10px;padding:12px;border-radius:14px;background:#0b0d0f;border:1px solid #2c2c2e}
+.est-reloj b{font:700 22px ui-rounded,-apple-system,system-ui,sans-serif;color:#fff;font-variant-numeric:tabular-nums}
+.est-reloj span{font-size:12.5px;color:rgba(235,235,245,.65)}
+.est-reloj.desc b{color:#63e6be}
+.est-qn{font-size:12px !important;color:rgba(235,235,245,.55) !important;margin-bottom:2px !important}
+.est-q{font:600 16px/1.35 -apple-system,system-ui,sans-serif !important;color:#fff !important}
+.est-op{display:block;width:100%;text-align:left;min-height:46px;margin-bottom:8px;padding:10px 14px;border-radius:12px;border:1px solid #3a3a3c;background:transparent;color:#fff;font:500 14.5px -apple-system,system-ui,sans-serif;cursor:pointer}
+.est-op.ok{border-color:#30d158;background:rgba(48,209,88,.15)}
+.est-op.mal{border-color:#ff453a;background:rgba(255,69,58,.12)}
+.est-bien b{color:#30d158}
+.est-mal b{color:#ffb340}
+.est-fin{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:14px;border-radius:18px;background:rgba(99,230,190,.12);color:#63e6be;font:600 14px -apple-system,system-ui,sans-serif}
+.est-tema:focus-visible,.est-sug:focus-visible,.est-b:focus-visible,.est-op:focus-visible,.est-volver:focus-visible,.est-link:focus-visible{outline:2px solid #63e6be;outline-offset:2px}
 </style>
 </body>
 </html>

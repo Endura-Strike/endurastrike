@@ -103,6 +103,14 @@ async function recorrido(b, reducir) {
     if (typeof COMBOS === 'undefined' || !document.getElementById('t-combos')) return; switchTab('boxing', 't-combos');
     for (const c of COMBOS) { verCombo(c.id, true); await new Promise((r) => setTimeout(r, 40)); }
   }, 300);
+  await paso('estudiar', async () => {
+    if (typeof estRender !== 'function') return; irA('boxing'); switchTab('boxing', 't-estudio'); estRender();
+    for (const b of [...document.querySelectorAll('.est-tema')]) {
+      b.click(); await new Promise((r) => setTimeout(r, 30));
+      estQuiz(); for (let i = 0; i < 3; i++) { estResp(i % 3); estSig(); }
+      estReloj(); estReloj(); estVer(); switchTab('boxing', 't-estudio'); estVolver();
+    }
+  }, 400);
   await paso('quiz', async () => {
     if (typeof iniciarQuiz !== 'function') return; switchTab('boxing', 't-practica'); iniciarQuiz();
     for (let i = 0; i < 5; i++) { const b = document.querySelector('#quiz-container button:not(.day-cta)'); if (b) b.click(); await new Promise((r) => setTimeout(r, 1500)); }
