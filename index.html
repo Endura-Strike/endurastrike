@@ -5288,6 +5288,7 @@ html.es-app .app-tab span { font: 500 10px -apple-system, system-ui, sans-serif 
           <div class="ent-botones">
             <button type="button" class="tec3d-lento on" id="ent-pap" aria-pressed="true" onclick="entPasoAPaso()">Paso a paso</button>
             <button type="button" class="tec3d-lento" aria-pressed="false" onclick="tecLento()">Lento</button>
+            <button type="button" class="tec3d-lento on" id="ent-estilo" aria-pressed="true" onclick="entEstilo()" title="Cambia entre cuerpo realista y holograma">Realista</button>
             <button type="button" class="ent-practicar" id="ent-practicar" hidden onclick="entPracticar()">Practicar este combo</button>
           </div>
         </div>
@@ -21493,8 +21494,8 @@ html.es-app #page-app#page-app #cronometro .card > div[style*="height:3px"]{disp
   }
   var COLOR_GOLPE = { jab: 0x63e6be, recto: 0xffffff, jab_cuerpo: 0x63e6be, recto_cuerpo: 0xffffff, cruzado: 0xffb340, cruzado_atras: 0xffb340, cruzado_cuerpo: 0xffb340, volado: 0xffb340, gancho: 0xbf5af2, gancho_atras: 0xbf5af2, gancho_cuerpo: 0xbf5af2,
     cross: 0xffffff, hook: 0xffb340, uppercut: 0xbf5af2 };
-  function golpeTecnica(tipo, tt, clave, fase) {
-    var G = GOLPES[tipo] || GOLPES.jab, k = G.k, q = quieto(), tc = q ? G.imp : tt % CICLO, n = Math.floor(tt / CICLO);
+  function golpeTecnica(tipo, tt, clave, fase, muestra) {
+    var G = GOLPES[tipo] || GOLPES.jab, k = G.k, q = muestra ? false : quieto(), tc = q ? G.imp : tt % CICLO, n = Math.floor(tt / CICLO);
     var a = k[0], b = k[0];
     if (tc >= k[k.length - 1][0]) a = b = k[k.length - 1];
     else if (tc > k[0][0]) for (var j = 1; j < k.length; j++) if (tc <= k[j][0]) { a = k[j - 1]; b = k[j]; break; }
@@ -21506,7 +21507,7 @@ html.es-app #page-app#page-app #cronometro .card > div[style*="height:3px"]{disp
     for (var c in GUARDIA) P[c] = A[c] + (B[c] - A[c]) * u;
     function m(x, y) { return { t: vMezcla(x.t, y.t, u), p: vMezcla(x.p, y.p, u) }; }
     var mL = m(A.mL, B.mL), mR = m(A.mR, B.mR);
-    if (!q) {                                                  // calma = 1 en guardia, 0 durante la acción
+    if (!q && !muestra) {                                      // calma = 1 en guardia, 0 durante la acción
       var ini = k[1] ? k[1][0] - 0.25 : 0, fin = k[k.length - 1][0] + 0.15, calma = 1;
       if (tc > ini - 0.2 && tc < fin + 0.25) calma = tc < ini ? (ini - tc) / 0.2 : tc > fin ? (tc - fin) / 0.25 : 0;
       ritmo(P, mL, mR, fase == null ? tt : fase, Math.max(0, Math.min(1, calma)));
@@ -21515,7 +21516,7 @@ html.es-app #page-app#page-app #cronometro .card > div[style*="height:3px"]{disp
     PUNTOS.forEach(function (i) { var p = pose[i]; if (zurdo) out[ESPEJO[i] || i] = [-p[0], p[1], p[2]]; else out[i] = p; });
     var lado = (G.lado === 'L') !== zurdo ? 'left' : 'right';
     var cl = clave || tipo + n;
-    if (G.lado && !q && tc >= G.imp && tc < G.imp + 0.3 && HOLO._imp !== cl) { HOLO._imp = cl; if (HOLO.golpe) HOLO.golpe(lado, 70, tipo); }
+    if (G.lado && !q && !muestra && tc >= G.imp && tc < G.imp + 0.3 && HOLO._imp !== cl) { HOLO._imp = cl; if (HOLO.golpe) HOLO.golpe(lado, 70, tipo); }
     return out;
   }
   /* Combo: encadena técnicas. Cada una corre desde su primer fotograma clave y se corta un poco antes de volver del todo,
@@ -21532,6 +21533,16 @@ html.es-app #page-app#page-app #cronometro .card > div[style*="height:3px"]{disp
     if (HOLO._paso !== -1) { HOLO._paso = -1; if (HOLO.alPaso) HOLO.alPaso(-1); }
     return golpeTecnica('jab', 0.2, null, tt);                // pausa en guardia, con ritmo
   }
+  /* Trayectoria: por dónde pasa el puño (golpes), la cabeza (esquivas, agachadas, bloqueos) o el pie de adelante (pasos) */
+  function muestraTrayectoria(tipo) {
+    var G = GOLPES[tipo]; if (!G) return null;
+    var k = G.k, a = k[0][0], b = G.lado ? G.imp : Math.min(G.imp, k[k.length - 1][0]);
+    var ix = G.lado ? (G.lado === 'L' ? 15 : 16) : (/^paso|pivote/.test(tipo) ? 27 : 0), zurdo = window.camGuardia === 'zurdo', pts = [];
+    if (zurdo) ix = ESPEJO[ix] || ix;
+    for (var i = 0; i < 28; i++) { var o = golpeTecnica(tipo, a + (b - a) * i / 27, null, 0, true); pts.push(o[ix]); }
+    return pts;
+  }
+  function fijarTrayectoria(pts, col) { HOLO._tray = { pts: pts, col: col }; if (HOLO.trayectoria) HOLO.trayectoria(pts, col); }
   /* Paso a paso: la animación se detiene en cada parada (en segundos del ciclo) PARADA segundos; devuelve el tiempo del golpe y la parada actual */
   var PARADA = 1.5;
   function conParadas(T, stops) {
@@ -21570,12 +21581,16 @@ html.es-app #page-app#page-app #cronometro .card > div[style*="height:3px"]{disp
     box.insertBefore(r.domElement, box.firstChild);
     var escena = new THREE.Scene(), cam = new THREE.PerspectiveCamera(36, 1, 0.1, 50);
     cam.position.set(0, 0.1, 3.05); cam.lookAt(0, -0.05, 0);
-    var tiempo = { value: 0 }, aparece = { value: 5 };
+    var tiempo = { value: 0 }, aparece = { value: 5 }, realU = { value: 0 }, MATS = [], PIEL = 0xc28a62;
     var VS = 'varying vec3 vN;varying vec3 vV;varying vec3 vU;varying float vY;void main(){vec4 wp=modelMatrix*vec4(position,1.0);vY=wp.y;vec4 mv=viewMatrix*wp;vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);vU=normalize(mat3(viewMatrix)*vec3(0.0,1.0,0.0));gl_Position=projectionMatrix*mv;}';
-    var FS = 'uniform vec3 c;uniform float t;uniform float k;uniform float l;uniform float ap;varying vec3 vN;varying vec3 vV;varying vec3 vU;varying float vY;void main(){if(vY>ap)discard;float bo=smoothstep(0.07,0.0,ap-vY);vec3 n=normalize(vN);float f=pow(1.0-abs(dot(n,normalize(vV))),2.0);float d=max(dot(n,normalize(normalize(vV)+vU*1.3)),0.0);float s=0.72+0.28*sin(vY*150.0-t*5.0);float fl=0.94+0.06*sin(t*31.0);float a=clamp((0.18+f*1.0+l*(d*d*d*1.25-0.16))*s*fl*k+bo*0.9,0.0,1.0);gl_FragColor=vec4(c*(0.6+f*1.3+l*d*d*0.5)+vec3(bo),a);}';
-    function mat(hex, k, l) {                                      // l: luz desde arriba que marca el relieve de los músculos
-      return new THREE.ShaderMaterial({ uniforms: { c: { value: new THREE.Color(hex) }, t: tiempo, k: { value: k || 1 }, l: { value: l || 0 }, ap: aparece }, vertexShader: VS, fragmentShader: FS,
+    var FS = 'uniform vec3 c;uniform vec3 c2;uniform float t;uniform float k;uniform float l;uniform float ap;varying vec3 vN;varying vec3 vV;varying vec3 vU;varying float vY;void main(){if(vY>ap)discard;float bo=smoothstep(0.07,0.0,ap-vY);vec3 n=normalize(vN);'
+      /* Estilo realista: luz de estudio fija respecto a la cámara (principal arriba a la izquierda, relleno a la derecha), brillo y borde menta; opaco */
+      + '\n#ifdef REAL\nvec3 V=normalize(vV);vec3 L1=normalize(vec3(-0.45,0.75,0.55));vec3 L2=normalize(vec3(0.75,0.1,0.35));float df=max(dot(n,L1),0.0);float fi=max(dot(n,L2),0.0);float sp=pow(max(dot(n,normalize(L1+V)),0.0),30.0);float ri=pow(1.0-max(dot(n,V),0.0),2.6);vec3 col=c2*(0.26+0.9*df+0.22*fi)+vec3(sp*0.3)+vec3(0.39,0.9,0.75)*ri*0.5+vec3(bo);gl_FragColor=vec4(col,1.0);\n#else\n'
+      + 'float f=pow(1.0-abs(dot(n,normalize(vV))),2.0);float d=max(dot(n,normalize(normalize(vV)+vU*1.3)),0.0);float s=0.72+0.28*sin(vY*150.0-t*5.0);float fl=0.94+0.06*sin(t*31.0);float a=clamp((0.18+f*1.0+l*(d*d*d*1.25-0.16))*s*fl*k+bo*0.9,0.0,1.0);gl_FragColor=vec4(c*(0.6+f*1.3+l*d*d*0.5)+vec3(bo),a);\n#endif\n}';
+    function mat(hex, k, l, real) {                                // l: luz desde arriba que marca el relieve; real: color en el estilo realista
+      var m = new THREE.ShaderMaterial({ uniforms: { c: { value: new THREE.Color(hex) }, c2: { value: new THREE.Color(real != null ? real : PIEL) }, t: tiempo, k: { value: k || 1 }, l: { value: l || 0 }, ap: aparece }, vertexShader: VS, fragmentShader: FS,
         transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+      MATS.push(m); return m;
     }
     var cuerpo = new THREE.Group(); escena.add(cuerpo);
     var gCil = new THREE.CylinderGeometry(1, 1, 1, 12, 1, true), gEsf = new THREE.SphereGeometry(1, 16, 12);
@@ -21611,23 +21626,46 @@ html.es-app #page-app#page-app #cronometro .card > div[style*="height:3px"]{disp
       var geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
       return geo;
     }
+    /* Músculo con forma: radio según la altura (perfil de FORMAS) y según el lado (+z = frente del músculo).
+       brazo: bíceps adelante, tríceps atrás · ante: antebrazo ancho cerca del codo, muñeca plana · muslo: cuádriceps · pierna: pantorrilla atrás */
+    function musculo(tipo) {
+      var pts = FORMAS[tipo], NR = 11, NS = 14, pos = [], idx = [];
+      function base(t) { for (var i = 1; i < pts.length; i++) if (t <= pts[i][0]) { var a = pts[i - 1], b = pts[i], u = (t - a[0]) / (b[0] - a[0]); u = u * u * (3 - 2 * u); return a[1] + (b[1] - a[1]) * u; } return pts[pts.length - 1][1]; }
+      function g(x, c, w) { var d = (x - c) / w; return Math.exp(-d * d); }
+      function ga(th, c, w) { var d = Math.atan2(Math.sin(th - c), Math.cos(th - c)); return g(d, 0, w); }
+      var R = Math.PI / 180;
+      for (var r = 0; r < NR; r++) {
+        var t = r / (NR - 1), b0 = base(t);
+        for (var j = 0; j < NS; j++) {
+          var th = j / NS * Math.PI * 2, f = 1;
+          if (tipo === 'brazo') f += 0.2 * g(t, 0.05, 0.12) + 0.24 * ga(th, 90 * R, 55 * R) * g(t, 0.55, 0.2) + 0.16 * ga(th, 270 * R, 60 * R) * g(t, 0.38, 0.22) - 0.05 * (ga(th, 0, 35 * R) + ga(th, Math.PI, 35 * R)) * g(t, 0.6, 0.3);
+          else if (tipo === 'ante') { f += 0.2 * ga(th, 70 * R, 60 * R) * g(t, 0.2, 0.16) + 0.08 * ga(th, 270 * R, 70 * R) * g(t, 0.25, 0.2); if (t > 0.6) f *= 1 - 0.22 * Math.min(1, (t - 0.6) / 0.4) * Math.abs(Math.sin(th)); }
+          else if (tipo === 'muslo') f += 0.15 * ga(th, 90 * R, 60 * R) * g(t, 0.5, 0.25) + 0.08 * ga(th, 270 * R, 60 * R) * g(t, 0.35, 0.25);
+          else if (tipo === 'pierna') f += 0.3 * ga(th, 270 * R, 55 * R) * g(t, 0.28, 0.13) - 0.05 * ga(th, 90 * R, 50 * R);
+          pos.push(b0 * f * Math.cos(th), t - 0.5, b0 * f * Math.sin(th));
+        }
+      }
+      for (var r2 = 0; r2 < NR - 1; r2++) for (var j2 = 0; j2 < NS; j2++) { var a0 = r2 * NS + j2, a1 = r2 * NS + (j2 + 1) % NS; idx.push(a0, a1, a0 + NS, a1, a1 + NS, a0 + NS); }
+      var geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals(); return geo;
+    }
     function perfil(pts) { return new THREE.LatheGeometry(pts.map(function (q) { return new THREE.Vector2(q[1], q[0] - 0.5); }), 16); }
-    var gForma = {}; Object.keys(FORMAS).forEach(function (k) { gForma[k] = perfil(FORMAS[k]); });
-    var mCuerpo = mat(0x63e6be, 1.15, 0.7), mJunta = mat(0x9ff5dc, 0.9), mTorso = mat(0x63e6be, 1.2, 1), mDelt = mat(0x63e6be, 0.85, 0.7), mShort = mat(0xff453a, 1.05, 0.8);
+    var gForma = {}; Object.keys(FORMAS).forEach(function (k) { gForma[k] = ['brazo', 'ante', 'muslo', 'pierna'].indexOf(k) >= 0 ? musculo(k) : perfil(FORMAS[k]); });
+    var mCuerpo = mat(0x63e6be, 1.15, 0.7), mJunta = mat(0x9ff5dc, 0.9), mTorso = mat(0x63e6be, 1.2, 1), mDelt = mat(0x63e6be, 0.85, 0.7), mShort = mat(0xff453a, 1.05, 0.8, 0xb3161c);
+    var mPretina = mat(0x9ff5dc, 0.9, 0, 0xf2f2f2), mZapato = mat(0x63e6be, 1.15, 0.7, 0x1e1e22);
     var huesos = HUESOS.map(function (b) { var m = new THREE.Mesh(gForma[b[3]], mCuerpo); m.userData = b; cuerpo.add(m); return m; });
     var cuello = new THREE.Mesh(gCil, mCuerpo), torso = new THREE.Mesh(gForma.torso, mTorso), pelvis = new THREE.Mesh(gForma.cadera, mShort), cabeza = new THREE.Mesh(gForma.cabeza, mCuerpo);
     torso.geometry = tronco();
-    var pretina = new THREE.Mesh(gCil, mJunta), pernera = { 23: new THREE.Mesh(gForma.short, mShort), 24: new THREE.Mesh(gForma.short, mShort) };
+    var pretina = new THREE.Mesh(gCil, mPretina), pernera = { 23: new THREE.Mesh(gForma.short, mShort), 24: new THREE.Mesh(gForma.short, mShort) };
     [cuello, torso, pelvis, cabeza, pretina, pernera[23], pernera[24]].forEach(function (m) { cuerpo.add(m); });
     /* Hombros (deltoides) y articulaciones pequeñas, para que no parezcan bolitas */
     var juntas = {}, TAM = { 11: 0.075, 12: 0.075, 13: 0.03, 14: 0.03, 25: 0.036, 26: 0.036 };
     Object.keys(TAM).forEach(function (i) { var m = new THREE.Mesh(gEsf, +i < 13 ? mCuerpo : mJunta); m.scale.set(TAM[i], TAM[i] * (+i < 13 ? 0.85 : 1), TAM[i]); cuerpo.add(m); juntas[i] = m; });
     [11, 12].forEach(function (i) { juntas[i].material = mDelt; juntas[i].scale.set(0.072, 0.092, 0.068); });
-    var pies = { 27: new THREE.Mesh(gEsf, mCuerpo), 28: new THREE.Mesh(gEsf, mCuerpo) };
+    var pies = { 27: new THREE.Mesh(gEsf, mZapato), 28: new THREE.Mesh(gEsf, mZapato) };
     pies[27].scale.set(0.045, 0.032, 0.105); pies[28].scale.set(0.045, 0.032, 0.105); cuerpo.add(pies[27]); cuerpo.add(pies[28]);
     /* Guante: puño, pulgar y muñequera; se orienta con el antebrazo */
     function guante() {
-      var m = mat(0xff453a, 1.4), g = new THREE.Group();
+      var m = mat(0xff453a, 1.4, 0, 0xd81e26), g = new THREE.Group();
       var puno = new THREE.Mesh(gEsf, m); puno.scale.set(0.074, 0.068, 0.09);
       var pulgar = new THREE.Mesh(gEsf, m); pulgar.scale.set(0.026, 0.028, 0.048); pulgar.position.set(0.058, 0.018, -0.004); pulgar.rotation.y = -0.35;
       var muneca = new THREE.Mesh(gCil, m); muneca.scale.set(0.048, 0.075, 0.048); muneca.rotation.x = Math.PI / 2; muneca.position.z = -0.095;
@@ -21661,6 +21699,37 @@ html.es-app #page-app#page-app #cronometro .card > div[style*="height:3px"]{disp
     xp.fillStyle = gp; xp.fillRect(0, 0, 64, 64);
     var gPie = new THREE.PlaneGeometry(1, 1), mPie = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cvp), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
     var luzPie = { 27: new THREE.Mesh(gPie, mPie.clone()), 28: new THREE.Mesh(gPie, mPie.clone()) };
+    var cvs = document.createElement('canvas'); cvs.width = cvs.height = 64; var xs = cvs.getContext('2d');
+    var gs = xs.createRadialGradient(32, 32, 0, 32, 32, 32); gs.addColorStop(0, 'rgba(0,0,0,.75)'); gs.addColorStop(1, 'rgba(0,0,0,0)'); xs.fillStyle = gs; xs.fillRect(0, 0, 64, 64);
+    var sombra = new THREE.Mesh(gPie, new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cvs), transparent: true, depthWrite: false }));
+    sombra.rotation.x = -Math.PI / 2; sombra.visible = false; cuerpo.add(sombra);
+    /* Trayectoria del golpe: la línea que recorre el puño (o la cabeza, o el pie) y un blanco en el impacto */
+    var linea = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false, depthTest: false }));
+    linea.frustumCulled = false; linea.visible = false; linea.renderOrder = 10; cuerpo.add(linea);   // siempre encima: que se lea el recorrido
+    var blanco = new THREE.Mesh(new THREE.RingGeometry(0.55, 1, 32), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide }));
+    blanco.visible = false; cuerpo.add(blanco);
+    HOLO.trayectoria = function (pts, col) {
+      HOLO._trayOn = !!(pts && pts.length > 1);
+      if (!HOLO._trayOn) return;
+      var vs = pts.map(function (q) { return new THREE.Vector3(-q[0], -q[1], -q[2]); });   // espejo, como el resto del cuerpo
+      linea.geometry.dispose(); linea.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(vs), 48, 0.009, 6, false);
+      linea.material.color.setHex(col || 0xffffff); blanco.material.color.setHex(col || 0xffffff);
+      var u = vs[vs.length - 1], w = vs[Math.max(0, vs.length - 4)];
+      blanco.position.copy(u).addScaledVector(u.clone().sub(w).normalize(), 0.075);   // un poco más allá del impacto: el guante no lo tapa
+    };
+    /* Estilo: holograma (aditivo, transparente) o realista (opaco, con luz de estudio y sombra) */
+    HOLO.estilo = function (e) {
+      var real = e === 'real'; if (HOLO._estilo === e) return; HOLO._estilo = e; realU.value = real ? 1 : 0;
+      MATS.forEach(function (m) { m.defines = real ? { REAL: 1 } : {}; m.transparent = !real; m.depthWrite = real; m.blending = real ? THREE.NormalBlending : THREE.AdditiveBlending; m.needsUpdate = true; });   // cada estilo es su propio programa: sin condiciones por píxel
+      sombra.visible = real;
+      /* En realista, codos y rodillas del mismo grosor que el miembro (se funden, no parecen bolas); hombros algo más chicos */
+      var JR = { 11: [0.054, 0.066, 0.05], 12: [0.054, 0.066, 0.05], 13: [0.042, 0.042, 0.042], 14: [0.042, 0.042, 0.042], 25: [0.048, 0.048, 0.048], 26: [0.048, 0.048, 0.048] };
+      Object.keys(juntas).forEach(function (i) {
+        var j = juntas[i]; if (!j.userData.s0) j.userData.s0 = j.scale.toArray();
+        var v = real ? JR[i] : j.userData.s0; j.scale.set(v[0], v[1], v[2]);
+        if (+i >= 13) j.material = real ? mCuerpo : mJunta;
+      });
+    };
     var piso = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
     piso.rotation.x = -Math.PI / 2; piso.position.y = -0.98; escena.add(piso);
     [27, 28].forEach(function (i) { var lp = luzPie[i]; lp.rotation.x = -Math.PI / 2; lp.scale.set(0.3, 0.3, 1); cuerpo.add(lp); });
@@ -21687,6 +21756,9 @@ html.es-app #page-app#page-app #cronometro .card > div[style*="height:3px"]{disp
     var actual = {}, meta = {}, ultimaPose = 0, giro = 0.32, arrastre = null, reloj = new THREE.Clock(), Y = new THREE.Vector3(0, 1, 0);
     var tmpA = new THREE.Vector3(), hom = new THREE.Vector3(), cad = new THREE.Vector3(), cab = new THREE.Vector3();
     var lbl = box.querySelector('.cam2-holo-lbl b'), ultimoVivo = null;
+    var fX = new THREE.Vector3(), fY = new THREE.Vector3(), fZ = new THREE.Vector3(), fV = new THREE.Vector3(), base2 = new THREE.Matrix4();
+    var qGiro = new THREE.Quaternion(), ZG = new THREE.Vector3(0, 0, 1), focoW = new THREE.Vector3(), desLook = new THREE.Vector3(0, -0.05, 0), desPos = new THREE.Vector3(0, 0.1, 3.05);
+    var camLook = new THREE.Vector3(0, -0.05, 0), camPos = new THREE.Vector3(0, 0.1, 3.05), dirCam = new THREE.Vector3(0, 0.15, 3.1).normalize();
     var ejeX = new THREE.Vector3(), ejeY = new THREE.Vector3(), ejeZ = new THREE.Vector3(), ejeXg = new THREE.Vector3(), ejeYg = new THREE.Vector3(), ejeZg = new THREE.Vector3();
     var base = new THREE.Matrix4(), giroTronco = new THREE.Quaternion(), camLocal = new THREE.Vector3(), dirE = new THREE.Vector3(), lado = new THREE.Vector3();
     function v3(i) { return actual[i] || (actual[i] = new THREE.Vector3()); }
@@ -21709,6 +21781,14 @@ html.es-app #page-app#page-app #cronometro .card > div[style*="height:3px"]{disp
       HOLO._sacude = Math.min(1, 0.45 + (pot || 50) / 160);   // la cámara acusa el impacto
     };
 
+    function huesoF(m, a, b, radio, frente) {                  // como hueso(), pero el +z del músculo mira hacia "frente"
+      fY.copy(b).sub(a); var l = fY.length() || 0.001; fY.multiplyScalar(1 / l);
+      fZ.copy(frente).addScaledVector(fY, -frente.dot(fY));
+      if (fZ.lengthSq() < 0.0004) { fZ.copy(ejeZ).multiplyScalar(-1).addScaledVector(fY, ejeZ.dot(fY)); if (fZ.lengthSq() < 0.0004) fZ.copy(ejeY); }
+      fZ.normalize(); fX.crossVectors(fY, fZ);
+      base2.makeBasis(fX, fY, fZ); m.quaternion.setFromRotationMatrix(base2);
+      m.position.copy(a).add(b).multiplyScalar(0.5); m.scale.set(radio, l, radio);
+    }
     function hueso(m, a, b, radio) {
       m.position.copy(a).add(b).multiplyScalar(0.5);
       tmpA.copy(b).sub(a); var l = tmpA.length() || 0.001;
@@ -21740,13 +21820,20 @@ html.es-app #page-app#page-app #cronometro .card > div[style*="height:3px"]{disp
       }
       var k = q ? 1 : 0.45;
       PUNTOS.forEach(function (i) { var m = meta[i]; if (!m) return; var c = v3(i); c.x += (m[0] - c.x) * k; c.y += (m[1] - c.y) * k; c.z += (m[2] - c.z) * k; });
-      huesos.forEach(function (h) { var b = h.userData; hueso(h, v3(b[0]), v3(b[1]), b[2]); });
       hom.copy(v3(11)).add(v3(12)).multiplyScalar(0.5); cad.copy(v3(23)).add(v3(24)).multiplyScalar(0.5);
       /* Base del tronco: x = línea de hombros, y = columna, z = hacia adelante */
       ejeY.copy(hom).sub(cad); var alto = ejeY.length() || 0.4; ejeY.multiplyScalar(1 / alto);
       ejeX.copy(v3(11)).sub(v3(12)); var anchoH = ejeX.length() || 0.36;
       ejeZ.crossVectors(ejeX, ejeY).normalize(); ejeX.crossVectors(ejeY, ejeZ).normalize();
       base.makeBasis(ejeX, ejeY, ejeZ); giroTronco.setFromRotationMatrix(base);
+      /* Miembros con su frente: brazos hacia el lado del bíceps (plano del codo), piernas hacia adelante del cuerpo */
+      huesos.forEach(function (h) {
+        var b = h.userData, a = v3(b[0]), c = v3(b[1]), brazo = b[0] === 11 || b[0] === 12 || b[0] === 13 || b[0] === 14;
+        if (brazo) { var hom2 = b[3] === 'brazo' ? b[0] : (b[0] === 13 ? 11 : 12), cod = b[3] === 'brazo' ? b[1] : b[0], mun = b[3] === 'brazo' ? (b[1] === 13 ? 15 : 16) : b[1];
+          fV.copy(b[3] === 'brazo' ? v3(mun) : v3(hom2)).sub(v3(cod)); }
+        else fV.copy(ejeZ).multiplyScalar(-1);
+        huesoF(h, a, c, b[2], fV);
+      });
       /* Tronco esculpido. Ojo: ejeZ apunta hacia la espalda; el frente es -ejeZ, igual que -z en tronco() */
       torso.quaternion.copy(giroTronco); torso.position.copy(cad);
       torso.scale.set(anchoH, alto, 1);
@@ -21761,7 +21848,7 @@ html.es-app #page-app#page-app #cronometro .card > div[style*="height:3px"]{disp
         hueso(pernera[i], ejeXg, ejeYg, 0.108);
       });
       cab.copy(v3(0)); cab.y += 0.04;
-      hueso(cuello, hom, cab, 0.06);
+      hueso(cuello, hom, cab, HOLO._estilo === 'real' ? 0.072 : 0.06);
       cabeza.position.copy(cab); cabeza.position.y += 0.05; cabeza.quaternion.copy(giroTronco); cabeza.scale.set(0.088, 0.24, 0.1);
       Object.keys(juntas).forEach(function (i) { juntas[i].position.copy(v3(+i)); });
       [11, 12].forEach(function (i) {                                       // deltoides: siguen al brazo
@@ -21782,10 +21869,15 @@ html.es-app #page-app#page-app #cronometro .card > div[style*="height:3px"]{disp
         ejeXg.addScaledVector(ejeZg, -ejeXg.dot(ejeZg)).normalize();
         ejeYg.crossVectors(ejeZg, ejeXg);
         base.makeBasis(ejeXg, ejeYg, ejeZg); gl.quaternion.setFromRotationMatrix(base);
+        var ext = v3(i === 15 ? 11 : 12).distanceTo(v3(i)) / 0.52, tw = Math.max(0, Math.min(1, (ext - 0.72) / 0.22));
+        if (tw > 0) { qGiro.setFromAxisAngle(ZG, (i === 15 ? 1 : -1) * tw * Math.PI * 0.45); gl.quaternion.multiply(qGiro); }
         var fl = gl.userData.flash || 0; gl.userData.flash = Math.max(0, fl - 0.06);
         gl.scale.setScalar(1 + fl * 0.4); gl.userData.mat.uniforms.k.value = 1.4 + fl * 2.2;
       });
       var mkI = HOLO.modo === 'camara' ? [] : (HOLO._marcas || []), mkZ = window.camGuardia === 'zurdo';
+      if (sombra.visible) { sombra.position.set(cad.x, -0.978, cad.z); sombra.scale.set(0.95, 0.65, 1); }
+      linea.visible = blanco.visible = HOLO.modo === 'tecnica' && !!HOLO._trayOn && HOLO.tec !== 'guardia';
+      if (blanco.visible) { blanco.lookAt(cam.position); blanco.scale.setScalar(0.055 * (q ? 1 : 1 + 0.08 * Math.sin(t * 5))); }
       marcas.forEach(function (m, j) {
         var ix = mkI[j]; if (ix == null) { m.visible = false; return; }
         if (mkZ) ix = ESPEJO[ix] || ix;
@@ -21805,8 +21897,19 @@ html.es-app #page-app#page-app #cronometro .card > div[style*="height:3px"]{disp
         piso.rotation.z = t * 0.12;
       }
       aparece.value = q || HOLO._arma == null ? 5 : -1.1 + (t - HOLO._arma) * 3.2;       // 0,7 s de pies a cabeza
-      if (HOLO._sacude > 0.01 && !q) { HOLO._sacude *= 0.82; cam.position.set((Math.random() - 0.5) * 0.02 * HOLO._sacude, 0.1 + (Math.random() - 0.5) * 0.014 * HOLO._sacude, 3.05); }
-      else if (HOLO._sacude) { HOLO._sacude = 0; cam.position.set(0, 0.1, 3.05); }
+      /* Acercamiento: en el paso a paso la cámara se acerca a la parte del cuerpo que se explica */
+      var foco = HOLO.modo === 'tecnica' && (HOLO.pasoAPaso || HOLO.tec === 'guardia') && HOLO.enfocar !== false && mkI.length;
+      if (foco) {
+        focoW.set(0, 0, 0); var nf = 0;
+        mkI.forEach(function (ix) { if (ix == null) return; focoW.add(v3(mkZ ? (ESPEJO[ix] || ix) : ix)); nf++; });
+        focoW.multiplyScalar(1 / Math.max(1, nf)); cuerpo.localToWorld(focoW);
+        desLook.copy(focoW); desPos.copy(focoW).addScaledVector(dirCam, 2.15);
+      } else { desLook.set(0, -0.05, 0); desPos.set(0, 0.1, 3.05); }
+      var kz = q ? 1 : 0.07; camLook.lerp(desLook, kz); camPos.lerp(desPos, kz);
+      cam.position.copy(camPos);
+      if (HOLO._sacude > 0.01 && !q) { HOLO._sacude *= 0.82; cam.position.x += (Math.random() - 0.5) * 0.02 * HOLO._sacude; cam.position.y += (Math.random() - 0.5) * 0.014 * HOLO._sacude; }
+      else HOLO._sacude = 0;
+      cam.lookAt(camLook);
       cuerpo.rotation.y = giro + (q || arrastre ? 0 : Math.sin(t * 0.35) * 0.14);
       polvo.rotation.y = cuerpo.rotation.y * 0.5;
       /* Estelas: siguen al guante y se encienden con la velocidad o el golpe */
@@ -21856,6 +21959,7 @@ html.es-app #page-app#page-app #cronometro .card > div[style*="height:3px"]{disp
     window.addEventListener('pointermove', function (e) { if (arrastre) giro = arrastre.g + (e.clientX - arrastre.x) * 0.012; }, { passive: true });
     window.addEventListener('pointerup', function () { arrastre = null; });
     HOLO.r = r;
+    if (HOLO._tray) HOLO.trayectoria(HOLO._tray.pts, HOLO._tray.col);
     return true;
   }
 
@@ -21864,7 +21968,7 @@ html.es-app #page-app#page-app #cronometro .card > div[style*="height:3px"]{disp
   if (typeof abrir === 'function') window.abrirCam2 = function () {
     var out = abrir.apply(this, arguments);
     camAbierta = true;
-    try { var cb = document.getElementById('cam2-holo'); if (crear(cb)) { HOLO.montar(cb); HOLO.armar(); HOLO.modo = 'camara'; HOLO.fijarGiro(0.32); HOLO.on = true; HOLO.arrancar(); } } catch (e) {}
+    try { var cb = document.getElementById('cam2-holo'); if (crear(cb)) { HOLO.montar(cb); HOLO.estilo('holo'); HOLO.armar(); HOLO.modo = 'camara'; HOLO.fijarGiro(0.32); HOLO.on = true; HOLO.arrancar(); } } catch (e) {}
     try { window.camSetGuardia(window.camGuardia); } catch (e) {}
     return out;
   };
@@ -21877,6 +21981,13 @@ html.es-app #page-app#page-app #cronometro .card > div[style*="height:3px"]{disp
 
   /* ═══ HOLOGRAMA EN BOXEO: Técnicas y Combos. Se enciende solo la caja que está a la vista ═══ */
   var tecBox = document.getElementById('tec3d-holo');
+  function estiloEnt() { try { return localStorage.getItem('es_holo_estilo') || 'real'; } catch (e) { return 'real'; } }
+  window.entEstilo = function () {
+    var e = estiloEnt() === 'real' ? 'holo' : 'real';
+    try { localStorage.setItem('es_holo_estilo', e); } catch (x) {}
+    if (HOLO.estilo && HOLO.modo !== 'camara') HOLO.estilo(e);
+    var b = document.getElementById('ent-estilo'); if (b) { b.classList.toggle('on', e === 'real'); b.setAttribute('aria-pressed', e === 'real' ? 'true' : 'false'); }
+  };
   var CAJAS = [{ el: tecBox, modo: 'tecnica', ve: false }].filter(function (c) { return c.el; });
   function tecMostrar() {
     if (camAbierta) return;
@@ -21887,7 +21998,7 @@ html.es-app #page-app#page-app #cronometro .card > div[style*="height:3px"]{disp
       if (!crear(c.el)) return;
       var modo = HOLO.entCombo ? 'combo' : 'tecnica';
       if (HOLO.modo !== 'tecnica' && HOLO.modo !== 'combo') { HOLO.fijarGiro(0.75); HOLO._tt = 0; HOLO._paso = null; HOLO._fase = null; }   // de tres cuartos: así se ve el golpe que va hacia adelante
-      HOLO.montar(c.el); HOLO.modo = modo; HOLO.tec = HOLO.tec || 'guardia'; HOLO.on = true; HOLO.arrancar();
+      HOLO.montar(c.el); HOLO.estilo(estiloEnt()); HOLO.modo = modo; HOLO.tec = HOLO.tec || 'guardia'; HOLO.on = true; HOLO.arrancar();
     } catch (e) {}
   }
   if ('IntersectionObserver' in window) {
@@ -22046,6 +22157,7 @@ html.es-app #page-app#page-app #cronometro .card > div[style*="height:3px"]{disp
     modoHolo(false);
     HOLO.tec = t; HOLO._tt = t === 'guardia' ? 0 : 0.3; HOLO._fase = null;
     var n = document.getElementById('tec3d-nombre'), x = document.getElementById('tec3d-txt');
+    fijarTrayectoria(t === 'guardia' ? null : muestraTrayectoria(t), COLOR_GOLPE[t] != null ? COLOR_GOLPE[t] : 0x63e6be);
     if (t === 'guardia') {
       HOLO.fases = GUARDIA_PASOS;
       if (n) n.textContent = 'Guardia'; if (x) x.innerHTML = 'Así te paras antes de cualquier golpe. <b>Ortodoxo:</b> izquierda adelante; <b>zurdo:</b> al revés.';
@@ -22060,7 +22172,7 @@ html.es-app #page-app#page-app #cronometro .card > div[style*="height:3px"]{disp
   };
   window.entCombo = function (id) {
     var c = (typeof COMBOS !== 'undefined') ? COMBOS.find(function (k) { return k.id === id; }) : null; if (!c) return;
-    modoHolo(true); HOLO.fases = null; window.comboVer3D(c);
+    modoHolo(true); HOLO.fases = null; fijarTrayectoria(null); window.comboVer3D(c);
     var n = document.getElementById('tec3d-nombre'), x = document.getElementById('tec3d-txt');
     if (n) n.textContent = c.name;
     if (x) x.innerHTML = '<b>' + c.level + ' · distancia ' + c.dist.toLowerCase() + '.</b> ' + c.desc + ' ' + c.tip;
@@ -22083,6 +22195,7 @@ html.es-app #page-app#page-app #cronometro .card > div[style*="height:3px"]{disp
   };
   document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && document.documentElement.classList.contains('ent-abierto')) window.entPantalla(true); });
   if (document.getElementById('tec3d-tipos')) window.tecModo('guardia');
+  (function () { var b = document.getElementById('ent-estilo'); if (b && estiloEnt() !== 'real') { b.classList.remove('on'); b.setAttribute('aria-pressed', 'false'); } })();
 
   /* ═══ CÁMARA AI A PANTALLA COMPLETA: tu video ocupa todo; números, golpes y holograma van encima ═══ */
   var cam2 = document.getElementById('cam2'), vigila = null;
