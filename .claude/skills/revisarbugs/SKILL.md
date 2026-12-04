@@ -48,6 +48,10 @@ Mira también las capturas de `--capturas` (una por pantalla y pestaña, normal 
 4. Commit con un mensaje que diga qué estaba mal y cómo se ve el arreglo; publica el artifact si el usuario lo usa.
 5. Cuéntale al usuario, en español y sin tecnicismos: qué se revisó, qué estaba mal, qué se arregló y qué no se puede revisar desde aquí (la cámara real y el rendimiento en su teléfono necesitan la web publicada en `https`).
 
+## Publicar
+
+La web se publica en GitHub Pages desde la rama `gh-pages` (`https://endura-strike.github.io/endurastrike/`), solo con permiso del usuario. Se suben `index.html`, `sw.js`, `manifest.webmanifest` y los íconos `icon-*.png`. **Antes de publicar, cambia `VERSION` en `sw.js`** (por ejemplo, la fecha): si no, los teléfonos que ya la abrieron siguen con archivos viejos guardados.
+
 ## Cosas que ya se sabe que están bien
 
 - La fila de categorías de Videos se pasa del ancho a propósito: se desplaza de lado (`overflow-x: auto`).
